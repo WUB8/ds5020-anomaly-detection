@@ -394,7 +394,7 @@ code(shape(s, 47), [
     [("    W = my_forward_sub(L, V)", TX), ("       # solve L W = V", CM)],
     [("    return ", KW), ("np.sum(W**2 / D[:, None], axis=0)", TX)],
     [],
-    [("# live: python3 src/demo.py --user s030 --features raw", CM)],
+    [("# live demo: docs/presentation/demo.html (offline page)", CM)],
 ])
 one(shape(s, 49), "96%")
 one(shape(s, 51), "Impostors caught for user s030 (log, F)")

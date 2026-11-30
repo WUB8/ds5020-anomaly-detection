@@ -40,6 +40,8 @@ pip install numpy pandas matplotlib scipy
 | `src/diagnostics.py` | Checks only: `report()` comparison helper, verification-table rows, assumption checks, Q-Q plots |
 | `src/load.py` | Load and describe the real data |
 | `src/iteration2_check.py` | The Iteration 2 simulation script, unchanged, to reproduce the Iteration 2 numbers |
+| `src/baseline_euclidean.py` | Baseline for the presentation: Euclidean vs Mahalanobis distance on all 51 users (matched false-alarm rate and equal-error rate) |
+| `src/demo.py` | Live demo: one user, one setting changed on the command line (`--user`, `--alpha`, `--threshold`, `--features`) |
 
 `numpy.linalg`, SciPy and scikit-learn are used only in the scripts below, to check our answers.
 
@@ -63,6 +65,16 @@ The real data and the library comparison (needs the data file, see below):
 
 ```bash
 python3 src/run_real.py
+```
+
+The Euclidean baseline and the live demo used in the presentation (also need the data file):
+
+```bash
+python3 src/baseline_euclidean.py
+```
+
+```bash
+python3 src/demo.py --user s030 --features raw
 ```
 
 Each script ends with the rows it contributes to the verification table in the report.

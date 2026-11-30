@@ -294,11 +294,11 @@ s = S[7]
 tbl = shape(s, 56).table
 rows = [
     ["Method", "Setting", "False alarm", "Detection", "Interpretation"],
-    ["Baseline", "Raw seconds, χ² threshold", "17.3%", "86.2%", "Textbook setup, no corrections"],
-    ["Our method", "Log features, χ² threshold", "20.1%", "93.2%", "Log transform catches more impostors"],
-    ["Our method", "Log features, F threshold", "14.1%", "88.9%", "Main result: fewer false alarms"],
+    ["Baseline", "Euclidean distance, log features", "14.1%", "77.9%", "Same false alarms, fewer caught; EER 16.8%"],
+    ["Our method", "Mahalanobis, raw seconds, χ²", "17.3%", "86.2%", "Textbook threshold, no log"],
+    ["Our method", "Mahalanobis, log, χ²", "20.1%", "93.2%", "Log catches more impostors"],
+    ["Our method", "Mahalanobis, log, F threshold", "14.1%", "88.9%", "Main result; EER 11.8%"],
     ["Library check", "NumPy inverse, SciPy quantiles", "≤ 7e-16", "—", "Relative difference in d², all 51 users"],
-    ["Alternative", "Log hold times only, F", "11.1%", "81.0%", "Fewer features: fewer flags of both kinds"],
 ]
 for i, row in enumerate(rows):
     for j, val in enumerate(row):
@@ -309,13 +309,14 @@ for i, row in enumerate(rows):
             r._r.getparent().remove(r._r)
 # bold the main-result row
 for j in range(5):
-    for r in tbl.cell(3, j).text_frame.paragraphs[0].runs:
+    for r in tbl.cell(4, j).text_frame.paragraphs[0].runs:
         r.font.bold = True
 
 cd = CategoryChartData()
-cd.categories = ["raw, χ²", "raw, F", "log hold, χ²", "log hold, F", "log all, χ²", "log all, F"]
-cd.add_series("False-alarm rate (target 1%)", (0.173, 0.127, 0.144, 0.111, 0.201, 0.141))
-cd.add_series("Detection rate", (0.862, 0.799, 0.867, 0.810, 0.932, 0.889))
+cd.categories = ["Euclidean, log*", "raw, χ²", "raw, F", "log hold, χ²", "log hold, F", "log all, χ²",
+                 "log all, F"]
+cd.add_series("False-alarm rate (target 1%)", (0.141, 0.173, 0.127, 0.144, 0.111, 0.201, 0.141))
+cd.add_series("Detection rate", (0.779, 0.862, 0.799, 0.867, 0.810, 0.932, 0.889))
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.42), Inches(2.98),
                         Inches(9.2), Inches(2.16), cd)
 gf.name = "Rates chart"
@@ -354,14 +355,14 @@ for r in va.axis_title.text_frame.paragraphs[0].runs:
     r.font.size = Pt(9); r.font.bold = False; r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 ca = ch.category_axis
 ca.has_title = True
-ca.axis_title.text_frame.text = "Features, threshold"
+ca.axis_title.text_frame.text = "Distance, features, threshold (Mahalanobis unless marked)"
 for r in ca.axis_title.text_frame.paragraphs[0].runs:
     r.font.size = Pt(9); r.font.bold = False; r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 ca.tick_labels.font.size = Pt(9)
 ca.tick_labels.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
 ca.format.line.color.rgb = RGBColor(0xBB, 0xBB, 0xBB)
-one(shape(s, 57), "Mean over 51 users at α = 1%. Every setting catches most impostors, but no setting reaches "
-                  "the 1% false-alarm target.")
+one(shape(s, 57), "Mean over 51 users at α = 1%. *Euclidean threshold set per user to match our false-alarm "
+                  "rate (log, F). EER = equal-error rate. No setting reaches the 1% target.")
 notes(s, "BIJUN — 1:15\n"
       "Headline: with log features and the F threshold we catch 89 percent of impostors, averaged over "
       "51 users. Compared with the textbook baseline, raw seconds with the chi-squared threshold, false "
@@ -438,31 +439,47 @@ notes(s, "BIJUN — 0:30\n"
 # --------------------------------------------------------------- slide 11: limitations
 s = S[10]
 lim = {
-    59: "Features stay non-normal after the log; heavy tails (t₃) gave 6× α false alarms.",
-    60: "Use a robust covariance estimate or a heavy-tailed (t) model.",
-    64: "One password, 51 users, one lab study.",
-    65: "Test on other keystroke datasets, such as free text.",
-    69: "We compared only our own variants (features and thresholds).",
-    70: "Compare with Euclidean distance and other CMU benchmark detectors.",
-    74: "11–20% false alarms against a 1% target, depending on α and τ.",
-    75: "Set τ from held-out genuine typings instead of from theory.",
-    79: "Impostors: only the first 50 typings of each other user.",
-    80: "Use all 400 typings per user: 20,000 impostor typings.",
-    84: "Fit once on sessions 1–4, but typing drifts (Hotelling test rejects for 51\u00a0of\u00a051 users).",
-    85: "Update μ̂ and Σ̂ as new genuine typings arrive.",
+    59: "Fit once on sessions 1–4, but typing gets faster (Hotelling test rejects for 51\u00a0of\u00a051 users).",
+    60: "Update μ̂ and Σ̂ as new genuine typings arrive.",
+    69: "Features stay non-normal after the log; heavy tails (t₃) gave 6× α false alarms.",
+    70: "Use a robust covariance estimate or a heavy-tailed (t) model.",
+    79: "11–20% false alarms against a 1% target, depending on α and τ.",
+    80: "Set τ from held-out genuine typings instead of from theory.",
 }
 for sid, val in lim.items():
     label(shape(s, sid), val)
-p = shape(s, 78).text_frame.paragraphs[0]
-p.runs[0].text = "! Impostor Sample"
-for r in p.runs[1:]:
-    r._r.getparent().remove(r._r)
+for sid, head in ((58, "! Drift Over Time"), (68, "! Model Assumptions"), (78, "! Parameter Sensitivity")):
+    p = shape(s, sid).text_frame.paragraphs[0]
+    p.runs[0].text = head
+    for r in p.runs[1:]:
+        r._r.getparent().remove(r._r)
+remove(s, list(range(61, 66)) + list(range(71, 76)) + list(range(81, 86)))   # right-hand column
+import os as _os
+from pptx.enum.shapes import MSO_SHAPE
+FIGDIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "figures")
+card = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(5.27), Inches(1.35), Inches(4.65), Inches(3.78))
+card.name = "Drift figure card"
+card.fill.solid(); card.fill.fore_color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+card.line.color.rgb = RGBColor(0xD9, 0xD9, 0xD9); card.shadow.inherit = False
+pic = s.shapes.add_picture(_os.path.join(FIGDIR, "real_typing_time_by_rep.png"),
+                           Inches(5.37), Inches(1.43), width=Inches(4.45))
+pic.name = "Typing drift figure"
+cap = s.shapes.add_textbox(Inches(5.40), Inches(1.43) + pic.height + Inches(0.06), Inches(4.40), Inches(0.62))
+cap.name = "Drift caption"
+tf = cap.text_frame; tf.word_wrap = True
+tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+r = tf.paragraphs[0].add_run()
+r.text = ("Total typing time, all 400 typings of four users in order. Everyone speeds up with practice, "
+          "so test sessions 5–8 no longer look like training sessions 1–4.")
+r.font.size = Pt(9); r.font.italic = True; r.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
 notes(s, "KANCHAN — 0:30\n"
-      "Thanks, Bijun. The biggest limitation is in the bottom right: people's typing drifts. They get faster from session "
-      "to session, and a test for a change in mean rejects for every one of the 51 users. A model fitted "
-      "once cannot follow that, so later genuine typings look like impostors. That, plus non-normal "
-      "features, explains the high false-alarm rates. The fixes are updating the model over time, a "
-      "heavier-tailed model, and setting the threshold from held-out genuine data.")
+      "Thanks, Bijun. So why so many false alarms? The plot on the right shows four users' typing times in "
+      "order: everyone gets faster with practice, and a test for a change in mean rejects for all 51 users. "
+      "We fit once on sessions 1 to 4, so later genuine typings look like impostors. That drift, plus "
+      "non-normal features, explains the gap. The fixes: update the model over time, use a heavier-tailed "
+      "model, and set the threshold from held-out genuine typings.\n"
+      "(If asked about other limits: one password and 51 users from one lab study; only the first 50 "
+      "typings of each other user are used as impostors, the standard protocol.)")
 
 # --------------------------------------------------------------- slide 12: conclusions
 s = S[11]
@@ -470,7 +487,8 @@ conc = {
     49: "Partly: 89% of impostors are caught, but 14% of genuine typings are flagged, not 1%.",
     55: "LDLᵀ gives d² without an inverse, and its pivots test positive definiteness. "
         "Same Euclidean distance can mean very different d².",
-    61: "Log features + F threshold vs raw χ²: false alarms 17% → 14%, detection 86% → 89%.",
+    61: "At the same 14% false-alarm rate, Mahalanobis catches 89% of impostors vs 78% for Euclidean; "
+        "EER 11.8% vs 16.8%.",
     67: "Code verified: 1.02% false alarms on simulated data. The real-data gap comes from drift (A1) "
         "and non-normal features (A2).",
     73: "Model drift: refit or update the model as the user keeps typing.",
@@ -480,14 +498,15 @@ for sid, val in conc.items():
     one(shape(s, sid), val)
 notes(s, "KANCHAN — 0:30\n"
       "To answer our question: partly. We catch 89 percent of impostors, but flag 14 percent of genuine "
-      "typings instead of 1 percent. The math and the code are verified: on simulated normal data we hit "
+      "typings instead of 1 percent. Accounting for correlation clearly pays off: at the same false-alarm "
+      "rate, plain Euclidean distance catches only 78 percent. The math and the code are verified: on simulated normal data we hit "
       "the target exactly. The gap on real data comes from two broken assumptions, drift and non-normality. "
       "Our main lesson: check the assumptions before you trust a threshold.")
 
 # --------------------------------------------------------------- slide 13: thank you
 s = S[12]
 one(shape(s, 116), "•  Log features + F threshold catch 89% of impostors (mean of 51 users)")
-one(shape(s, 117), "•  Better than the raw χ² baseline, but false alarms are 14%, not 1%")
+one(shape(s, 117), "•  Beats Euclidean distance (78% caught), but false alarms are 14%, not 1%")
 one(shape(s, 118), "•  Next step: update the model as the user's typing drifts")
 one(shape(s, 120), "github.com/WUB8/ds5020-anomaly-detection")
 one(shape(s, 112), "20")

@@ -113,8 +113,8 @@ def move(slide, ids, dx):
 
 # --------------------------------------------------------------- slide 1: title
 s = S[0]
-one(shape(s, 113), "Anomaly Detection in Keystroke Timings")
-one(shape(s, 114), "Bijun Wu  ·  Kanchan Patkar  ·  Fall 2026")
+one(shape(s, 113), "Anomaly Detection with the Multivariate Normal Distribution")
+one(shape(s, 114), "Team 20  ·  Bijun Wu  ·  Kanchan Patkar  ·  Fall 2026")
 notes(s, "KANCHAN — 0:15\n"
          "Hi, we're Bijun and Kanchan. Our project asks whether the way you type a password can "
          "tell you apart from someone who stole it, using the multivariate normal distribution.")
@@ -207,7 +207,7 @@ notes(s, "KANCHAN — 1:15\n"
          "Why not plain distance? In our 2-D worked example two points are the same Euclidean distance from "
          "the mean, but one lies along the correlation and one goes against it: d-squared is 8/3 versus 8, "
          "and only the second is flagged. The limitation: one fixed ellipse per user cannot follow drift "
-         "or heavy tails, which matters later.")
+         "or heavy tails, which matters later. Bijun will show you the data.")
 
 # --------------------------------------------------------------- slide 6: data
 s = S[5]
@@ -316,8 +316,8 @@ cd = CategoryChartData()
 cd.categories = ["raw, χ²", "raw, F", "log hold, χ²", "log hold, F", "log all, χ²", "log all, F"]
 cd.add_series("False-alarm rate (target 1%)", (0.173, 0.127, 0.144, 0.111, 0.201, 0.141))
 cd.add_series("Detection rate", (0.862, 0.799, 0.867, 0.810, 0.932, 0.889))
-gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.42), Inches(3.02),
-                        Inches(9.2), Inches(2.08), cd)
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.42), Inches(2.98),
+                        Inches(9.2), Inches(2.16), cd)
 gf.name = "Rates chart"
 ch = gf.chart
 ch.has_legend = True
@@ -348,7 +348,15 @@ va.tick_labels.number_format_is_linked = False
 va.tick_labels.font.size = Pt(8)
 va.tick_labels.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 va.format.line.fill.background()
+va.has_title = True
+va.axis_title.text_frame.text = "Share of typings flagged"
+for r in va.axis_title.text_frame.paragraphs[0].runs:
+    r.font.size = Pt(9); r.font.bold = False; r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 ca = ch.category_axis
+ca.has_title = True
+ca.axis_title.text_frame.text = "Features, threshold"
+for r in ca.axis_title.text_frame.paragraphs[0].runs:
+    r.font.size = Pt(9); r.font.bold = False; r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 ca.tick_labels.font.size = Pt(9)
 ca.tick_labels.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
 ca.format.line.color.rgb = RGBColor(0xBB, 0xBB, 0xBB)
@@ -412,7 +420,7 @@ ch_text = {
     60: "No numpy.linalg allowed, so we needed our own eigen-solver, factorization and inverse.",
     62: "Jacobi rotations and LDLᵀ, with every step checked against NumPy/SciPy (max difference 6e-14).",
     67: "With all 31 features Σ̂ is singular, because UD\u00a0=\u00a0DD\u00a0−\u00a0H exactly.",
-    69: "The LDLᵀ pivot test caught it (pivot ≈ 3e-15), so we dropped the 10 UD columns.",
+    69: "The LDLᵀ pivot test caught it (pivot ≈ 6e-18), so we dropped the 10 UD columns.",
     74: "With n = 200 and d = 21, the χ² threshold gave 4.3% false alarms at α = 1%.",
     76: "We derived the exact small-sample F threshold; the simulation then gives 1.0%.",
     81: "Raw times are skewed (skewness up to 8.6) and far from normal.",
@@ -450,7 +458,7 @@ p.runs[0].text = "! Impostor Sample"
 for r in p.runs[1:]:
     r._r.getparent().remove(r._r)
 notes(s, "KANCHAN — 0:30\n"
-      "The biggest limitation is in the bottom right: people's typing drifts. They get faster from session "
+      "Thanks, Bijun. The biggest limitation is in the bottom right: people's typing drifts. They get faster from session "
       "to session, and a test for a change in mean rejects for every one of the 51 users. A model fitted "
       "once cannot follow that, so later genuine typings look like impostors. That, plus non-normal "
       "features, explains the high false-alarm rates. The fixes are updating the model over time, a "
@@ -482,12 +490,41 @@ one(shape(s, 116), "•  Log features + F threshold catch 89% of impostors (mean
 one(shape(s, 117), "•  Better than the raw χ² baseline, but false alarms are 14%, not 1%")
 one(shape(s, 118), "•  Next step: update the model as the user's typing drifts")
 one(shape(s, 120), "github.com/WUB8/ds5020-anomaly-detection")
+one(shape(s, 112), "20")
 notes(s, "KANCHAN — 0:05, then Q&A (about 2 minutes, both answer)\n"
       "Thank you, we're happy to take questions.\n"
       "Likely questions: Why the F threshold? (Sigma and mu are estimated from n = 200, which inflates d²; "
       "F is the exact law for a new point.) Why are false alarms high? (Drift between sessions and "
       "non-normal features.) Why LDL and not the inverse? (Cheaper, more stable, and the pivots test "
       "positive definiteness.)")
+
+# ---------------------------------------------------------------- Bijun's notes from the script
+import os, re as _re
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Bijun_speech_script.md")
+if os.path.exists(SCRIPT):
+    secs = _re.split(r"^## ", open(SCRIPT, encoding="utf-8").read(), flags=_re.M)
+    for sec in secs:
+        m = _re.match(r"Slide (\d+) · (.+?) \(.*?(\d:\d\d)\)", sec)
+        if not m:
+            continue
+        num, when = int(m.group(1)), m.group(3)
+        out, in_code = [], False
+        for ln in sec.splitlines()[1:]:
+            if ln.startswith("```"):
+                in_code = not in_code
+                continue
+            if in_code:
+                out.append("RUN:  " + ln)
+            elif ln.startswith(">"):
+                out.append(ln.lstrip("> ").strip().replace("*", ""))
+            elif ln.startswith("*(") or ln.startswith("*Kanchan"):
+                out.append(ln.strip("*"))
+        text = "\n".join(x for x in out if x)
+        if num == 3:
+            old = S[2].notes_slide.notes_text_frame.text.split("BIJUN:")[0].rstrip()
+            notes(S[2], old + "\nBIJUN: " + text)
+        else:
+            notes(S[num - 1], f"BIJUN — {when}\n" + text)
 
 prs.save(OUT)
 print("saved", OUT)

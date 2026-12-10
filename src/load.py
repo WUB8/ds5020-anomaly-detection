@@ -2,9 +2,12 @@
 DS5020 Final Project - Iteration 2: load and describe the real dataset
 CMU Keystroke Dynamics Benchmark (Killourhy and Maxion, 2009)
 
-Download the data first (see README):
+The data file is downloaded automatically into data/ the first time it is
+needed (load_raw). To download it by hand instead:
     curl -L -o data/DSL-StrongPasswordData.csv \
         https://www.cs.cmu.edu/~keystroke/DSL-StrongPasswordData.csv
+Licence: the authors make the data "freely available for use" (no formal
+licence) and ask that work using it cite Killourhy and Maxion (2009).
 
 Run from the project root:  python3 src/load.py
 Figures are saved to figures/.
@@ -13,6 +16,7 @@ The functions load_raw, feature_columns, feature_matrix and split_user are
 reused in Iteration 3.
 """
 from pathlib import Path
+from urllib.request import urlretrieve
 
 import numpy as np
 import pandas as pd
@@ -23,6 +27,8 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "DSL-StrongPasswordData.csv"
+DATA_URL = "https://www.cs.cmu.edu/~keystroke/DSL-StrongPasswordData.csv"
+N_ROWS_EXPECTED = 20_400                 # 51 subjects x 8 sessions x 50 repetitions
 FIG = ROOT / "figures"
 FIG.mkdir(exist_ok=True)
 
@@ -33,10 +39,26 @@ KEYS = ["period", "t", "i", "e", "five", "Shift.r", "o", "a", "n", "l", "Return"
 # Reusable helpers
 # ---------------------------------------------------------------------------
 def load_raw(path=DATA):
-    """Read the CSV. One row = one typing of '.tie5Roanl' + Return."""
-    if not Path(path).exists():
-        raise FileNotFoundError(f"{path} not found - see README for the download command")
-    return pd.read_csv(path)
+    """Read the CSV. One row = one typing of '.tie5Roanl' + Return.
+
+    If the default file is missing it is downloaded from DATA_URL first (about 4.5 MB).
+    Returns a DataFrame with 20,400 rows and 34 columns (subject, sessionIndex, rep,
+    31 timings in seconds).
+    """
+    path = Path(path)
+    if not path.exists():
+        if path != DATA:
+            raise FileNotFoundError(f"{path} not found - see README for the download command")
+        print(f"{path.name} not found: downloading it from {DATA_URL}")
+        path.parent.mkdir(exist_ok=True)
+        tmp = path.with_suffix(".part")
+        urlretrieve(DATA_URL, tmp)
+        tmp.replace(path)
+    df = pd.read_csv(path)
+    if len(df) != N_ROWS_EXPECTED:
+        raise ValueError(f"{path} has {len(df)} rows, expected {N_ROWS_EXPECTED}; "
+                         "delete it and run again to re-download")
+    return df
 
 
 def feature_columns():
@@ -71,6 +93,7 @@ def split_user(df, user, n_imp_reps=5):
 # Describe the data
 # ---------------------------------------------------------------------------
 def main():
+    """Print size, types, missing values and summary statistics; save two figures."""
     df = load_raw()
     H, DD, UD = feature_columns()
     timing = H + DD + UD

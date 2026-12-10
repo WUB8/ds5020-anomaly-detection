@@ -91,7 +91,11 @@ We use the **CMU Keystroke Dynamics Benchmark** (Killourhy and Maxion, 2009): 51
 typed the password `.tie5Roanl` 400 times; each row has 31 timing features (hold times and
 key-to-key latencies). Source: https://www.cs.cmu.edu/~keystroke/
 
-The raw file is not stored in Git. Download it into `data/`:
+- **Size:** 20,400 rows x 34 columns (`subject`, `sessionIndex`, `rep`, 31 timings in seconds), about 4.5 MB, no missing values.
+- **Licence:** there is no formal licence. The authors make the data and evaluation procedure "freely available for use" and ask that work using it cite K. S. Killourhy and R. A. Maxion, "Comparing Anomaly-Detection Algorithms for Keystroke Dynamics", DSN 2009, and let them know of any publication. We therefore do not redistribute the file.
+
+The raw file is not stored in Git. **It is downloaded automatically** into `data/` the first time any
+script needs it (`load_raw` in `src/load.py`, which also checks it has 20,400 rows). To download it by hand instead:
 
 ```bash
 curl -L -o data/DSL-StrongPasswordData.csv https://www.cs.cmu.edu/~keystroke/DSL-StrongPasswordData.csv

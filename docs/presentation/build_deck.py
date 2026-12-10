@@ -191,8 +191,8 @@ one(shape(s, 78), "A1 typings i.i.d. (no drift)  ·  A2 multivariate normal  · 
                   "A4 no outliers in training  ·  A5 n large relative to d (n/d = 9.5)")
 label(shape(s, 80), "Five assumptions, A1–A5")
 label(shape(s, 82), "Each tested on simulated and real data")
-one(shape(s, 87), "Euclidean distance ignores correlation. In our worked example (5, 6) and (5, 2) are both "
-                  "√8 from the mean, but d² = 8/3 vs 8: only (5, 2) is flagged at α = 5%.")
+one(shape(s, 87), "Euclidean distance treats every direction the same. Mahalanobis follows the data's shape: "
+                  "of two points equally far from the mean, the one that breaks the pattern scores 3× higher.")
 label(shape(s, 89), "d² follows the shape of the data")
 label(shape(s, 91), "One fixed ellipse: no drift, no heavy tails")
 notes(s, "KANCHAN — 1:15\n"
@@ -422,8 +422,8 @@ ch_text = {
     62: "Jacobi rotations and LDLᵀ, with every step checked against NumPy/SciPy (max difference 6e-14).",
     67: "With all 31 features Σ̂ is singular, because UD\u00a0=\u00a0DD\u00a0−\u00a0H exactly.",
     69: "The LDLᵀ pivot test caught it (pivot ≈ 6e-18), so we dropped the 10 UD columns.",
-    74: "With n = 200 and d = 21, the χ² threshold gave 4.3% false alarms at α = 1%.",
-    76: "We derived the exact small-sample F threshold; the simulation then gives 1.0%.",
+    74: "χ² assumes the true μ and Σ are known. We estimate them from n\u00a0=\u00a0200, so χ² gave 4.3% false alarms at α\u00a0=\u00a01%.",
+    76: "Hotelling's T² gives the exact law: τ\u00a0=\u00a0d(n+1)/(n−d)·F(d,\u00a0n−d) = 46.2 (χ²: 38.9). Simulation: 1.0%.",
     81: "Raw times are skewed (skewness up to 8.6) and far from normal.",
     83: "Log transform plus Q-Q plots. It helps, but 17 of 21 features still fail normality tests.",
 }

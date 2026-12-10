@@ -42,6 +42,7 @@ pip install numpy pandas matplotlib scipy
 | `src/iteration2_check.py` | The Iteration 2 simulation script, unchanged, to reproduce the Iteration 2 numbers |
 | `src/baseline_euclidean.py` | Baseline for the presentation: Euclidean vs Mahalanobis distance on all 51 users (matched false-alarm rate and equal-error rate) |
 | `src/make_demo.py` | Builds the interactive demo page `docs/presentation/demo.html` (one offline file; open it in a browser) from our from-scratch scores for all 51 users |
+| `src/final_questions.py` | Final report, Section 6: experiments for the five assigned questions (per-channel baseline, autocorrelation and drift, threshold calibration, contribution analysis, gated adaptive detector); output saved in `docs/final_report/final_questions_output.txt` |
 | `src/demo.py` | Live demo: one user, one setting changed on the command line (`--user`, `--alpha`, `--threshold`, `--features`) |
 
 `numpy.linalg`, SciPy and scikit-learn are used only in the scripts below, to check our answers.

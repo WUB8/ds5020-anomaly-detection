@@ -1,0 +1,83 @@
+tau_chi2 = 38.932, tau_F = 46.183
+
+======================================================================
+Q1: per-feature thresholds vs multivariate detector
+======================================================================
+per-feature cut |z| > c = 3.493 (alpha per feature 0.00048)
+box_theory   FA 0.167  DR 0.796
+box_emp      FA 0.024  DR 0.211
+mvn_chi      FA 0.201  DR 0.932
+mvn_F        FA 0.141  DR 0.889
+mvn_emp      FA 0.050  DR 0.644
+eer_box  mean 0.171 median 0.165
+eer_mvn  mean 0.118 median 0.095
+eer_euc  mean 0.168 median 0.155
+MVN EER lower than per-feature EER for 51 of 51 users
+share of impostors flagged by MVN (F) that pass every per-feature check: mean 0.131
+s002: 524 of 2500 impostors pass all per-feature checks; 335 of them have d2 > tau_F
+example impostor index 716 (subject s020): d2 = 160.3, max|z| = 3.45
+most correlated pair: DD.five.Shift.r & DD.Shift.r.o, r = 0.598
+2-D: impostors inside box but outside ellipse: 43 (0.017); outside box but inside ellipse: 14
+
+======================================================================
+Q2: autocorrelation and drift
+======================================================================
+lag-1 ACF of features (training), median over users x features: 0.251 (within-session centred 0.139); share of (user, feature) above 2/sqrt(200)=0.141: 0.78 (0.49 within)
+lag-1 ACF of total typing time? feature-level max median over users: 0.309
+lag-1 ACF of log d2 (genuine test stream): median 0.131
+FA (F, alpha=.01): random 50/50 split 0.115, chronological 0.141
+FA by test session: s5: 0.118, s6: 0.109, s7: 0.154, s8: 0.185
+window w= 1: tau_w= 46.183  FA 0.141  DR 0.889
+window w= 5: tau_w=  9.420  FA 0.687  DR 1.000
+window w=10: tau_w=  4.825  FA 0.924  DR 1.000
+mean D_w (genuine test), median over users: w=1: 30.98, w=2: 20.17, w=5: 13.45, w=10: 10.82, w=25: 8.42, w=50: 7.32
+fit D_w = a/w + Delta: median a = 23.0 (iid value d(n+1)/n... ~21), median Delta = 7.7; Delta > 0 for 51 of 51 users
+sliding-window refit (latest 200 genuine typings): FA 0.128, DR 0.918; by session: s5: 0.118, s6: 0.104, s7: 0.142, s8: 0.148
+
+======================================================================
+Q3: thresholds and false-alarm rate
+======================================================================
+alpha = 0.01
+  chi2    FA mean 0.201 (median 0.185, users within alpha+-2SE: 0.00)  DR 0.932
+  F       FA mean 0.141 (median 0.125, users within alpha+-2SE: 0.00)  DR 0.889
+  emp     FA mean 0.050 (median 0.040, users within alpha+-2SE: 0.22)  DR 0.644
+  cv      FA mean 0.011 (median 0.010, users within alpha+-2SE: 0.90)  DR 0.267
+  chrono  FA mean 0.030 (median 0.020, users within alpha+-2SE: 0.51)  DR 0.439
+alpha = 0.05
+  chi2    FA mean 0.280 (median 0.245, users within alpha+-2SE: 0.00)  DR 0.962
+  F       FA mean 0.209 (median 0.190, users within alpha+-2SE: 0.04)  DR 0.936
+  emp     FA mean 0.121 (median 0.105, users within alpha+-2SE: 0.37)  DR 0.855
+  cv      FA mean 0.048 (median 0.040, users within alpha+-2SE: 0.71)  DR 0.644
+  chrono  FA mean 0.070 (median 0.055, users within alpha+-2SE: 0.57)  DR 0.681
+alpha:       0.001  0.002  0.005  0.010  0.020  0.050  0.100  0.200
+sim chi2     0.009  0.014  0.026  0.043  0.069  0.130  0.211  0.342
+sim F        0.001  0.002  0.005  0.010  0.020  0.050  0.100  0.200
+real chi2    0.138  0.152  0.178  0.201  0.230  0.280  0.335  0.412
+real F       0.092  0.104  0.123  0.141  0.165  0.209  0.257  0.328
+real chrono  0.025  0.025  0.027  0.030  0.044  0.070  0.127  0.239
+
+======================================================================
+Q4: contribution analysis
+======================================================================
+example: d2 = 160.30, sum c_j = 160.30; max |r_j^2 - (d2 - d2_-j)| = 4.69e-14
+  DD.n.l             z =  -3.22  c =   37.68  r^2 =  65.13
+  H.e                z =  -3.33  c =   29.10  r^2 =  39.48
+  H.n                z =   3.45  c =   23.55  r^2 =  27.76
+  DD.e.five          z =  -2.66  c =   18.40  r^2 =  21.10
+  H.l                z =   2.47  c =   12.68  r^2 =  18.51
+fault 'shift': top-1 accuracy  z2 0.660  c 0.716  r2 0.736;  top-3  z2 0.901  c 0.933  r2 0.919  (faulty typing flagged: 0.307; trials 21420)
+fault 'break': top-1 accuracy  z2 0.579  c 0.658  r2 0.678;  top-3  z2 0.881  c 0.956  r2 0.943  (faulty typing flagged: 0.184; trials 21420)
+break faults: median marginal |z_j| of the faulty feature 2.55, share with |z_j| < 3.49 (invisible to per-feature limits) 0.932
+
+======================================================================
+Q5 (preliminary): adaptive detector with gated EWMA updates
+======================================================================
+Sherman-Morrison inverse vs numpy.linalg.inv: max relative difference 1.8e-14
+static                   FA 0.141  burst DR 0.903  (2nd half of burst 0.898)
+mean+cov, ungated        FA 0.113  burst DR 0.274  (2nd half of burst 0.148)
+mean+cov, gated          FA 0.180  burst DR 0.937  (2nd half of burst 0.913)
+mean+cov, gated, lam=0.01 FA 0.123  burst DR 0.853  (2nd half of burst 0.810)
+mean only, ungated       FA 0.152  burst DR 0.638  (2nd half of burst 0.493)
+mean only, gated         FA 0.105  burst DR 0.859  (2nd half of burst 0.826)
+mean only, gated, lam=0.05 FA 0.108  burst DR 0.839  (2nd half of burst 0.792)
+figures written to /Users/wu.bij/Documents/LA/FinalProject/figures

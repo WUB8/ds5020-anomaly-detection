@@ -1,0 +1,955 @@
+%% =====================================================================
+%%  DS 5020 Final Project Technical Report -- Team 20
+%%  Built on the course "General Technical Report Template".
+%%  Compile with pdfLaTeX + BibTeX (Overleaf default).
+%%  Every number in this report is printed by a script in src/ (Appendix A).
+%% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+
+%% ---------- Guidance boxes and rubric tags (kept from the template, hidden) ----------
+\newif\ifshowguidance
+\showguidancefalse
+\newcommand{\guidance}[1]{\ifshowguidance\par\noindent\colorbox{gray!12}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\color{gray!40!black}\textbf{Guidance:} #1}}\par\medskip\fi}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
+\newcommand{\rubric}[2]{\ifshowguidance\par\noindent{\small\color{blue!55!black}\textsf{Rubric: #1 [#2 pts]}}\par\fi}
+
+%% ---------- Theorem-like environments ----------
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\crefname{assumption}{Assumption}{Assumptions}
+
+%% ---------- Math macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\T}{^{\top}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\cond}{\operatorname{cond}}
+\newcommand{\bigO}{\mathcal{O}}
+\newcommand{\Sh}{\hat\Sigma}
+\newcommand{\mh}{\hat\mu}
+
+\lstset{language=Python,basicstyle=\ttfamily\small,keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,stringstyle=\color{red!60!black},
+  frame=single,rulecolor=\color{gray!50},breaklines=true,showstringspaces=false,tabsize=4}
+
+%% =====================================================================
+%%  PROJECT INFORMATION
+%% =====================================================================
+\newcommand{\coursename}{DS 5020 -- Introduction to Linear Algebra and Probability}
+\newcommand{\reporttype}{Final Project Technical Report}
+\newcommand{\semester}{Fall 2026}
+\newcommand{\institution}{Northeastern University}
+\newcommand{\instructor}{Instructor: Dr. Fatema Nafa}
+\newcommand{\projecttitle}{Anomaly Detection with the Multivariate Normal Distribution, using Machine or Robot Sensor Data\\[6pt]
+  \large Keystroke timing channels as the sensor stream}
+\newcommand{\teamnumber}{Team \#\,20}
+\newcommand{\coderepo}{\url{https://github.com/WUB8/ds5020-anomaly-detection}}
+
+\begin{document}
+
+%% ---------------------------- TITLE PAGE -----------------------------
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+  {\large\bfseries \coursename\par}
+  \vspace{0.2cm}
+  {\large \reporttype\par}
+  \vspace{0.3cm}
+  {\normalsize \institution \quad\textbullet\quad \semester \quad\textbullet\quad \instructor\par}
+  \vspace{1.8cm}
+  {\LARGE\bfseries \projecttitle\par}
+  \vspace{1.2cm}
+  {\large \teamnumber\par}
+  \vspace{0.8cm}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Member} & \textbf{Role} \\
+    \midrule
+    Bijun Wu       & Implementation and Data Lead; Project Leader, Iteration 2 \\
+    Kanchan Patkar & Math and Derivations Lead; Project Leader, Iteration 3 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.2cm}
+
+  {\normalsize Code and data: \coderepo\par}
+  \vfill
+  {\normalsize December 2026\par}
+\end{titlepage}
+
+%% ------------------------------ ABSTRACT -----------------------------
+\begin{abstract}
+A monitoring system sees many correlated sensor channels at once and must raise an alarm when the joint reading is abnormal, while keeping false alarms on normal operation rare. We model normal operation with a multivariate normal distribution $\mathcal N(\mu,\Sigma)$, score each new reading by its squared Mahalanobis distance $d^2=(x-\mh)\T\Sh^{-1}(x-\mh)$, and set the alarm threshold from the $\chi^2_d$ distribution (and its exact small-sample $F$ version). Every step, including the Jacobi eigendecomposition, the $LDL\T$/Cholesky factorization and the $\chi^2$ and $F$ quantiles, is implemented from scratch in NumPy and agrees with NumPy/SciPy to a relative error of at most $7\times10^{-16}$. On simulated normal data the method recovers the truth (estimation error falls as $n^{-0.51}$) and the $F$ threshold gives exactly the target false-alarm rate (0.010 at $\alpha=0.01$). Our real ``sensor'' stream is the CMU Keystroke Dynamics Benchmark: 51 users, 400 typings each, $d=21$ timing channels. The multivariate detector separates genuine typings from 2{,}500 impostor typings per user with an equal-error rate of 0.118, against 0.171 for per-channel limits and 0.168 for Euclidean distance; it beats per-channel limits for all 51 users. The theoretical threshold does not hold on real data (14.1\% false alarms at $\alpha=0.01$), and we trace this to drift (practice effect) and heavy tails. A per-channel contribution analysis based on the Schur complement localises injected faults (74\% top-1), and a gated, mean-tracking adaptive detector cuts false alarms to 10.5\% without absorbing impostor bursts.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Problem Statement and Motivation}
+\rubric{Problem Statement \& Motivation}{5}
+Machines, robots and computer systems are watched by sensors that report many quantities at once: temperatures, currents and vibration levels, or, in our case, the timing of every key press. A fault often shows up not as one channel leaving its normal range but as an unusual \emph{combination} of channels: two signals that normally move together suddenly disagree. An operator, a maintenance engineer or a security system needs a single score per reading and a threshold whose false-alarm rate is known in advance, because every false alarm costs an inspection or locks out a legitimate user.
+
+\textbf{The question this project answers:} \emph{Can a multivariate normal model of normal operation, scored by the Mahalanobis distance with a $\chi^2$-based threshold, detect abnormal readings that per-channel limits miss, and does its theoretical false-alarm rate hold on a real, time-ordered sensor stream?}
+
+Our real data come from the keyboard as a sensor: each typing of a fixed password produces 21 timing channels, the genuine user is ``normal operation'' and an impostor is a ``fault''. \Cref{tab:mapping} gives the translation we use throughout, so that every result can be read in machine-monitoring terms.
+
+\begin{table}[H]
+\centering
+\caption{How the machine-monitoring vocabulary of the assigned questions maps onto our data.}
+\label{tab:mapping}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Machine / robot monitoring} & \textbf{This project (keystroke stream)} \\
+\midrule
+sensor channel & one timing feature (hold time $H_k$ or key-to-key latency $DD_{k,k+1}$) \\
+one multichannel reading & one typing of the password, $x\in\R^{21}$ \\
+normal operation (training data) & the genuine user's first 200 typings (sessions 1--4) \\
+normal operation (later, held out) & the genuine user's typings in sessions 5--8 \\
+fault / anomaly & a typing by one of the 50 other users (impostor) \\
+wear, changing operating conditions & practice effect: users type faster over the 8 sessions \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Objectives and Research Questions}
+\label{sec:objectives}
+\rubric{Objectives / Research Questions (or Requirements)}{5}
+The five research questions are the five questions assigned to Team~20; each is answered in its own subsection of \cref{sec:questions} and summarised in \cref{sec:interpretation}.
+\begin{description}[nosep,leftmargin=3em,style=nextline]
+  \item[RQ1] Does the multivariate detector catch faults that per-channel thresholds miss? Measured by detection rate at matched false alarms, equal-error rate (EER) and the share of detected faults that pass every per-channel check.
+  \item[RQ2] How strong is the time dependence of the readings, and how does it change the false-alarm rate? Measured by the lag-$k$ autocorrelation and the false-alarm rate under different splits and remedies.
+  \item[RQ3] Does the $\chi^2$ (or $F$) threshold deliver its nominal false-alarm rate $\alpha$ on normal operation? Measured as observed versus nominal false-alarm rate on simulated and on real held-out data.
+  \item[RQ4] When an alarm fires, can we identify the responsible channel(s)? Measured by top-1 and top-3 accuracy of contribution rules on injected single-channel faults.
+  \item[RQ5] (Challenge) Can an adaptive detector follow slow drift while still catching sudden faults, and how would one predict remaining useful life? Measured by false-alarm and burst-detection rates of adaptive variants.
+\end{description}
+
+\subsection{Contributions and Report Outline}
+\begin{itemize}[nosep]
+  \item Derived the model (maximum-likelihood estimates, $d^2\sim\chi^2_d$, whitening, false-alarm rate, small-sample $F$ threshold) and implemented every step from scratch, validated against libraries, a hand-worked example and simulations with known truth.
+  \item Applied it to 51 users of a public benchmark, compared it with per-channel and Euclidean baselines, and checked each assumption.
+  \item New in the final report: per-channel versus multivariate comparison (Q1), autocorrelation and drift analysis (Q2), threshold calibration study (Q3), a Schur-complement contribution analysis validated by fault injection (Q4), and a gated adaptive detector with Sherman--Morrison updates (Q5).
+\end{itemize}
+\Cref{sec:data} describes the data, \cref{sec:background} the background, \cref{sec:methods} the methodology, \cref{sec:results} the main results and limitations, \cref{sec:questions} answers the five assigned questions, \cref{sec:conclusion} concludes and \cref{sec:contributions} lists contributions. Longer proofs are in \cref{app:proofs}.
+
+%% =====================================================================
+\section{Data, Inputs and System Description}
+\label{sec:data}
+\rubric{Data Description (or System Description \& Inputs)}{5}
+
+\subsection{Source and Description}
+We use the CMU Keystroke Dynamics Benchmark \citep{km09,cmudata}, file \texttt{DSL-StrongPasswordData.csv}, downloaded from the authors' page. The authors make the data and their evaluation procedure ``freely available for use''; there is no formal licence, and they ask only that work using the data cite \citet{km09} and let them know of any publication. We cite them and do not redistribute the raw file (the README explains how to download it). Each of 51 subjects typed the password \texttt{.tie5Roanl} followed by Return 400 times, in 8 sessions of 50 repetitions on different days, giving $51\times400=20{,}400$ rows and 34 columns: \texttt{subject}, \texttt{sessionIndex} (1--8), \texttt{rep} (1--50), and 31 timings in seconds: 11 hold times $H_k$ (key down to key up), 10 keydown--keydown latencies $DD_{k,k+1}$ and 10 keyup--keydown latencies $UD_{k,k+1}$.
+
+\begin{table}[H]
+\centering
+\caption{Summary statistics of five timing channels in seconds, all 20{,}400 typings pooled. Raw timings are strongly right-skewed; the log removes most of the skewness. \texttt{UD.t.i} can be negative (overlapping keys), so it is not log-transformed and, being redundant, not used.}
+\label{tab:data}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Channel} & \textbf{Mean} & \textbf{Std} & \textbf{Min} & \textbf{Max} & \textbf{Skew (raw)} & \textbf{Skew (log)} \\
+\midrule
+\texttt{H.t} & 0.0857 & 0.0274 & 0.0093 & 0.2411 & 0.90 & $-0.02$ \\
+\texttt{DD.t.i} & 0.1691 & 0.1235 & 0.0011 & 4.9197 & 9.11 & 0.66 \\
+\texttt{UD.t.i} & 0.0834 & 0.1258 & $-0.1621$ & 4.7999 & 8.73 & --- \\
+\texttt{H.Return} & 0.0883 & 0.0275 & 0.0029 & 0.2651 & 0.73 & $-1.00$ \\
+\texttt{DD.five.Shift.r} & 0.4389 & 0.2603 & 0.1694 & 8.3702 & 7.22 & 1.14 \\
+\midrule
+\multicolumn{7}{@{}l}{51 subjects $\times$ 8 sessions $\times$ 50 repetitions $=20{,}400$ rows; 0 missing values; 0 duplicate rows} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocessing and Test Inputs}
+\label{sec:prep}
+\begin{enumerate}[nosep]
+  \item \textbf{No rows removed.} There are no missing values and no duplicates; all $H$ and $DD$ timings are positive (minimum $0.0011$\,s).
+  \item \textbf{Drop the 10 UD channels.} We verified $UD_{k,k+1}=DD_{k,k+1}-H_k$ in every row (maximum difference $8.9\times10^{-16}$\,s). Keeping them makes $\Sh$ singular (10 zero eigenvalues). The model uses the $d=21$ channels $H$ and $DD$.
+  \item \textbf{Log transform} every channel, $x=\log x^{\text{raw}}$: the median skewness over the 21 channels falls from 3.56 to $-0.13$, and the median condition number of $\Sh$ falls from 958 to 53.
+  \item \textbf{Chronological split, per genuine user $u$} (the benchmark protocol): training $=$ sessions 1--4 (200 typings); genuine test $=$ sessions 5--8 (200 typings, held-out normal operation); impostor test $=$ the first 50 typings of each of the other 50 subjects (2{,}500 faults). Repeated with each of the 51 subjects as $u$.
+  \item \textbf{Simulated inputs} with known truth: $x_i\overset{\text{iid}}{\sim}\mathcal N(\mu,\Sigma)$, $d=5$, $\mu=0$, $\Sigma=BB\T+5I$ with $B_{jk}\sim\mathcal N(0,1)$, $n=5000$, seed \texttt{default\_rng(0)}; a heavy-tailed multivariate $t_3$ version; a duplicated-channel version; and $d=21$, $n=200$ to match the real sizes.
+\end{enumerate}
+
+\subsection{Exploratory Analysis}
+\Cref{fig:hold} shows that a single channel is right-skewed in seconds and closer to normal in log seconds, which motivates the log transform. \Cref{fig:practice} shows the most important feature of the data for this project: the readings are \emph{not} stationary. Users type faster with practice (median total time 2.71\,s in session 1, 1.99\,s in session 8), so ``normal operation'' drifts, exactly as a machine's normal state drifts with wear.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{real_hold_time_hist.png}
+\caption{Hold time of key \texttt{t} for subject \texttt{s002} (400 typings) in seconds (left) and log seconds (right), with a fitted normal density. The log reduces the skewness from 1.76 to 1.09 but does not remove the right tail.}
+\label{fig:hold}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{real_typing_time_by_rep.png}
+\caption{Total typing time (sum of the 10 DD latencies, log scale) against repetition for four subjects, coloured by session, with session medians in red. Typing gets faster with practice, so sessions 5--8 are not drawn from the distribution fitted to sessions 1--4.}
+\label{fig:practice}
+\end{figure}
+
+%% =====================================================================
+\section{Background and Related Work}
+\label{sec:background}
+\rubric{Background \& Related Work}{5}
+The Mahalanobis distance \citep{mahalanobis1936} measures how far a point lies from a mean in units of the data's own covariance, and under a multivariate normal model its square follows a $\chi^2_d$ distribution. With estimated parameters it becomes Hotelling's $T^2$ statistic \citep{hotelling1931}, whose exact distribution for a new observation is a scaled $F$ distribution \citep{jw}. In industry this is the basis of multivariate statistical process control: the Hotelling $T^2$ control chart monitors many correlated process variables with one statistic \citep{montgomery,kourti1995}, the MYT decomposition attributes an out-of-control signal to individual variables \citep{mason1995}, and the multivariate EWMA chart \citep{lowry1992} trades fast reaction to large shifts for sensitivity to small, persistent ones. Density-based detectors of this kind are one family in the broader anomaly-detection literature \citep{chandola2009}; predicting remaining useful life from such health indicators is reviewed by \citet{lei2018}.
+
+For keystroke dynamics, \citet{km09} collected our data set and compared 14 detectors under one protocol. Their Table~2 (average over the 51 subjects) reports an equal-error rate of 0.110 for a Mahalanobis detector and 0.171 for a Euclidean detector, with the best detector (scaled Manhattan) at 0.096.
+
+\textbf{How this project fits in.} We reproduce the Mahalanobis detector from first principles: every matrix factorization and quantile function is written from scratch, and each step is tied to a proved result. Our EER of 0.118 (Mahalanobis) and 0.168 (Euclidean) is close to the published values, but the comparison is not like-for-like: \citet{km09} use all 31 raw timings in seconds and 5 typings per impostor, whereas we use the 21 log timings (the UD channels are redundant, \cref{sec:prep}) and 50 typings per impostor. Beyond the benchmark, we ask the questions a monitoring engineer would ask: whether the \emph{theoretical} false-alarm rate holds (it does not, and we explain why), which channel caused an alarm, and how to adapt to drift without learning the faults.
+
+%% =====================================================================
+\section{Methodology and Design}
+\label{sec:methods}
+
+\subsection{Formulation and Model}
+\label{sec:formulation}
+\rubric{Mathematical Formulation}{5}
+
+\textbf{Notation.} $n$ training readings, $d$ channels; $X\in\R^{n\times d}$ the training matrix with row $i$ equal to $x_i\T$, $x_i\in\R^d$ (log seconds); $\mathbf 1\in\R^n$ the vector of ones; $\mu\in\R^d$, $\Sigma\in\R^{d\times d}$ the true mean and covariance; $\mh,\Sh$ their estimates; $X_c=X-\mathbf 1\mh\T$ the centred data; $v=x-\mh$ the deviation of a new reading; $\Sh=Q\Lambda Q\T$ the eigendecomposition with $Q$ orthogonal and $\Lambda=\diag(\lambda_1,\dots,\lambda_d)$; $W=\Sh^{-1/2}$; $\Sh=LDL\T$ with $L$ unit lower triangular and $D=\diag(D_1,\dots,D_d)$; $K=\Sh^{-1}$ the precision matrix; $\alpha$ the target false-alarm rate; $\tau$ the threshold. $d^2(x)$ always means the squared distance of the point $x$, never $d$ squared.
+
+\textbf{Model.} Normal operation is $x\sim\mathcal N(\mu,\Sigma)$ with density
+\begin{equation}
+f(x\mid\mu,\Sigma)=(2\pi)^{-d/2}|\Sigma|^{-1/2}\exp\!\big(-\tfrac12(x-\mu)\T\Sigma^{-1}(x-\mu)\big).
+\label{eq:mvn}
+\end{equation}
+Maximising the log-likelihood of $n$ i.i.d.\ readings (\cref{app:proofs}, \cref{thm:mle}) gives
+\begin{equation}
+\mh=\tfrac1n X\T\mathbf 1,\qquad \Sh=\tfrac1n X_c\T X_c .
+\label{eq:mle}
+\end{equation}
+\textbf{Score and decision.} A new reading is scored by its squared Mahalanobis distance and flagged when it exceeds $\tau$:
+\begin{equation}
+d^2(x)=(x-\mh)\T\Sh^{-1}(x-\mh)=\|Wv\|^2,\qquad \text{flag } x \iff d^2(x)>\tau .
+\label{eq:d2}
+\end{equation}
+Since $W=Q\Lambda^{-1/2}Q\T$, $Wv$ rotates $v$ onto the principal axes, divides axis $j$ by its standard deviation $\sqrt{\lambda_j}$ and rotates back: the Mahalanobis distance is the Euclidean distance after \emph{whitening}, and the alarm region is the outside of an ellipsoid with semi-axes $\sqrt{\tau\lambda_j}$ along $q_j$.
+
+\textbf{Threshold.} If $\mu,\Sigma$ are known, $z=\Sigma^{-1/2}(x-\mu)\sim\mathcal N(0,I_d)$, so $d^2=z\T z\sim\chi^2_d$ (\cref{thm:chi2}) and
+\begin{equation}
+\tau=\chi^2_{d,1-\alpha}\ \Longrightarrow\ \Prob\big(d^2(x)>\tau\big)=\alpha .
+\label{eq:tau}
+\end{equation}
+With plug-in estimates from $n$ readings, a new reading satisfies $\frac{n-d}{d(n+1)}d^2(x)\sim F_{d,n-d}$ \citep{jw}, which gives the exact small-sample threshold
+\begin{equation}
+\tau_F=\frac{d(n+1)}{n-d}\,F_{d,\,n-d,\,1-\alpha}.
+\label{eq:tauF}
+\end{equation}
+For $n=200$, $d=21$, $\alpha=0.01$: $\tau=38.932$ and $\tau_F=46.183$.
+
+\textbf{Factorizations.} We compute $d^2$ in two independent ways. (i) Jacobi eigendecomposition $\Sh=Q\Lambda Q\T$ and $W=Q\Lambda^{-1/2}Q\T$ (\cref{prop:jacobi}). (ii) The $LDL\T$ factorization, computed column by column as
+\begin{equation}
+D_j=\Sh_{jj}-\sum_{k<j}L_{jk}^2D_k,\qquad L_{ij}=\frac{1}{D_j}\Big(\Sh_{ij}-\sum_{k<j}L_{ik}L_{jk}D_k\Big)\ (i>j),
+\label{eq:ldl}
+\end{equation}
+followed by forward substitution $Lw=v$ and $d^2=\sum_j w_j^2/D_j$ (\cref{prop:ldl}). All pivots $D_j>0$ exactly when $\Sh$ is positive definite, so the factorization doubles as a check of \cref{as:pd}.
+
+\subsection{Assumptions and Design Decisions}
+\label{sec:assumptions}
+\rubric{Assumptions \& Justification}{5}
+Each assumption was first checked on simulated data, where it holds by construction, to show what ``passing'' looks like (\cref{tab:assump}).
+
+\begin{assumption}[Independence, no drift]\label{as:iid}
+Training readings are independent and identically distributed.
+\emph{Check:} Hotelling $T^2$ test of sessions 1--2 against 3--4, and autocorrelation (Q2). \textbf{Fails:} rejected at 1\% for 51 of 51 users; lag-1 autocorrelation median 0.25.
+\end{assumption}
+\begin{assumption}[Normality]\label{as:normal}
+For a fixed user the log timings are multivariate normal.
+\emph{Check:} per-channel D'Agostino--Pearson tests and normal Q-Q plots (\cref{fig:featqq}); Q-Q plot of $d^2$ against $\chi^2_{21}$ (\cref{fig:realqq}). \textbf{Fails partly:} median 17 of 21 log channels reject normality per user (heavy tails; median excess kurtosis 1.90 for \texttt{s002}).
+\end{assumption}
+\begin{assumption}[Positive definite covariance]\label{as:pd}
+$\Sh$ is positive definite, which holds exactly when $X_c$ has full column rank, since $v\T\Sh v=\frac1n\|X_cv\|^2$.
+\emph{Check:} smallest pivot and $\cond(\Sh)=\lambda_{\max}/\lambda_{\min}$. \textbf{Holds} after dropping UD: median condition number 52.8, maximum 214.7 over users.
+\end{assumption}
+\begin{assumption}[Clean training data]\label{as:clean}
+The 200 training readings are all genuine.
+\emph{Check:} refit without the 5 largest training $d^2$. \textbf{Minor effect:} $\Sh$ changes by 9.6\%, rates at $\alpha=0.01$ move from (0.390, 0.918) to (0.410, 0.934) for \texttt{s002}.
+\end{assumption}
+\begin{assumption}[Large sample]\label{as:large}
+$n\gg d$, so $\mh\approx\mu$, $\Sh\approx\Sigma$.
+\emph{Check:} $n/d=9.5$ is borderline; simulation at $n=200$, $d=21$ shows the $\chi^2$ threshold gives 4.3\% false alarms at $\alpha=0.01$. \textbf{Handled} by the $F$ threshold~\eqref{eq:tauF}, which gives 1.0\%.
+\end{assumption}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Assumption checks. The simulation columns show what passing looks like; the last column shows which assumptions the real data break.}
+\label{tab:assump}
+\begin{tabularx}{\linewidth}{@{}p{2.0cm}Xp{1.7cm}p{1.7cm}p{4.2cm}@{}}
+\toprule
+\textbf{Assumption} & \textbf{Check} & \textbf{Sim.\ $d{=}5$, $n{=}5000$} & \textbf{Sim.\ $d{=}21$, $n{=}200$} & \textbf{Real, \texttt{s002} (log)} \\
+\midrule
+A1 iid & Hotelling $T^2$, 1st vs 2nd half of training & $p=0.61$ & $p=0.018$ & $p=2\times10^{-33}$; rejects for 51/51 users \\
+ & mean held-out $d^2$ (iid value $\frac{d(n+1)}{n-d-2}$) & 5.10 (5.01) & 24.1 (23.9) & 53.3 (23.9); median over users 31.0 \\
+A2 normality & channels rejecting normality at 1\% & 0 of 5 & 0 of 21 & 15 of 21 (log); median over users 17 \\
+A3 pos.\ def. & $\lambda_{\min}$, $\cond(\Sh)$ & 5.05, 2.6 & 14.3, 7.8 & 0.0062, 67.9 \\
+A4 clean & change in $\Sh$ without top-5 $d^2$ & 0.6\% & 8.3\% & 9.6\% \\
+A5 large $n$ & $n/d$ & 1000 & 9.5 & 9.5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Design decisions.} (1) \emph{From scratch:} the method uses only NumPy arrays and elementwise operations; \texttt{numpy.linalg}, SciPy and scikit-learn appear only in scripts that check our answers. (2) \emph{Two routes to $d^2$} (whitening via Jacobi, and $LDL\T$) so each checks the other. (3) \emph{Score with a triangular solve, not an explicit inverse}: forward substitution costs $d^2$ per reading and avoids the extra rounding of forming $\Sh^{-1}$. (4) \emph{Chronological split}, not a random one, because a monitor is always applied to the future (Q2 shows a random split under-reports false alarms).
+
+\subsection{Program Design}
+\label{sec:design}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.7cm and 0.9cm,
+  box/.style={draw,rounded corners,fill=blue!6,minimum width=2.6cm,minimum height=0.9cm,align=center,font=\small},
+  chk/.style={draw,rounded corners,fill=gray!10,minimum width=2.6cm,minimum height=0.9cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+  \node[box] (load) {\texttt{load.py}\\data, split};
+  \node[box,below=of load] (sim) {\texttt{simulate.py}\\known truth};
+  \node[box,right=1.5cm of load,yshift=-0.8cm,minimum height=1.6cm] (meth) {\texttt{methods.py}\\\texttt{my\_mle}, \texttt{my\_jacobi\_eig},\\\texttt{my\_ldl}, \texttt{my\_cholesky},\\\texttt{my\_mahalanobis2},\\\texttt{my\_threshold(\_F)}};
+  \node[chk,right=1.5cm of meth,yshift=1.2cm] (real) {\texttt{run\_real.py}\\\texttt{baseline\_euclidean.py}};
+  \node[chk,right=1.5cm of meth] (fq) {\texttt{final\_questions.py}\\Q1--Q5};
+  \node[chk,right=1.5cm of meth,yshift=-1.2cm] (cs) {\texttt{check\_simulation.py}\\\texttt{small\_example.py}};
+  \node[chk,below=0.6cm of meth] (diag) {\texttt{diagnostics.py}\\library checks, plots};
+  \draw[arr] (load) -- (meth); \draw[arr] (sim) -- (meth);
+  \draw[arr] (meth) -- (real); \draw[arr] (meth) -- (fq); \draw[arr] (meth) -- (cs);
+  \draw[arr] (diag) -| (cs); \draw[arr] (diag.east) -- ++(0.6,0) |- (real);
+\end{tikzpicture}
+\caption{Module structure. Blue: the method and its inputs (from scratch). Grey: experiments and checks, the only place libraries are used. Arrows show data flow.}
+\label{fig:design}
+\end{figure}
+\texttt{load.py} reads the CSV and implements the split; \texttt{simulate.py} generates data with known $(\mu,\Sigma)$; \texttt{methods.py} holds one \texttt{my\_} function per algorithm step, each with its equation in a comment; the scripts on the right produce every table and figure and end by printing their verification-table rows.
+
+\subsection{Algorithm and Pseudo-code}
+\label{sec:algorithm}
+\rubric{Algorithm Description / Pseudo-code}{5}
+\begin{algorithm}[H]
+\caption{Fit the normal model and score new readings}
+\label{alg:core}
+\begin{algorithmic}[1]
+  \Require raw training readings $X^{\text{raw}}\in\R^{n\times d}$ ($>0$), new readings $X^{\text{raw}}_{\text{new}}\in\R^{m\times d}$, false-alarm rate $\alpha$
+  \Ensure scores $d^2_1,\dots,d^2_m$ and decisions (normal / anomalous)
+  \State $X\gets\log X^{\text{raw}}$ \Comment{step 0, entrywise}
+  \State $\mh\gets\frac1nX\T\mathbf 1$;\ $X_c\gets X-\mathbf 1\mh\T$;\ $\Sh\gets\frac1nX_c\T X_c$ \Comment{\eqref{eq:mle}}
+  \State $(L,D)\gets\textsc{LDL}(\Sh)$ by \eqref{eq:ldl}; \textbf{stop} if some $D_j\le10^{-12}\Sh_{jj}$ \Comment{\cref{as:pd}}
+  \State $\tau\gets\tau_F$ from \eqref{eq:tauF}, or $\chi^2_{d,1-\alpha}$, by bisection on our CDFs \Comment{\eqref{eq:tau}}
+  \For{$i=1,\dots,m$}
+    \State $v\gets\log x^{\text{raw}}_i-\mh$
+    \State solve $Lw=v$ by forward substitution: $w_k\gets v_k-\sum_{l<k}L_{kl}w_l$, $k=1,\dots,d$
+    \State $d^2_i\gets\sum_{k=1}^d w_k^2/D_k$ \Comment{$=v\T\Sh^{-1}v$, \cref{prop:ldl}}
+    \State flag reading $i$ as anomalous if $d^2_i>\tau$
+  \EndFor
+\end{algorithmic}
+\end{algorithm}
+The whitening route replaces lines 3 and 7--8 by $\Sh=Q\Lambda Q\T$ (Jacobi sweeps until the off-diagonal norm is below $10^{-14}\|\Sh\|_F$), $W=Q\Lambda^{-1/2}Q\T$ and $d^2_i=\|Wv\|^2$. The contribution analysis of Q4 (\cref{eq:r2}) and the adaptive update of Q5 (\cref{alg:adaptive}) are built on the same functions.
+
+\subsection{Connection to Course Concepts}
+\rubric{Connection to Course Concepts}{5}
+\begin{itemize}[nosep]
+  \item \textbf{Covariance and quadratic forms.} $\Sh=\frac1nX_c\T X_c$ is a Gram matrix, so it is symmetric positive semi-definite, and positive definite exactly when $X_c$ has full column rank (null space $\{0\}$). The redundant UD channels make the columns linearly dependent, which is why we drop them.
+  \item \textbf{Spectral theorem and eigendecomposition.} $\Sh=Q\Lambda Q\T$ gives the principal axes of the normal-operation ellipsoid, the inverse square root used for whitening, and the condition number that governs numerical stability.
+  \item \textbf{Matrix factorizations.} $LDL\T$/Cholesky (Gaussian elimination for symmetric matrices) and forward substitution compute $v\T\Sh^{-1}v$ without forming an inverse; the Jacobi method is a sequence of orthogonal similarity transformations (Givens rotations).
+  \item \textbf{Block matrices and Schur complements} give the conditional distribution of one channel given the others, which is the basis of the contribution analysis in Q4; the Sherman--Morrison formula gives $\bigO(d^2)$ rank-one updates in Q5.
+  \item \textbf{Probability.} Maximum likelihood, affine maps of normal vectors, $\chi^2$ and $F$ distributions, quantiles and false-alarm rate, the standard error of a proportion, and hypothesis tests for the assumption checks.
+\end{itemize}
+These are the tools of the course textbook \citep{strang2016}. The method fits the problem because it uses exactly what per-channel limits ignore, the covariance between channels, while keeping a threshold with a stated false-alarm rate.
+
+\subsection{Implementation Details, Parameters and Complexity}
+\label{sec:params}
+\rubric{Implementation Details \& Parameters}{5}
+Python 3.14 with NumPy 2.5 \citep{harris2020numpy} for the method; SciPy 1.18 \citep{virtanen2020scipy}, pandas 3.1 and Matplotlib 3.11 only for checks, loading and plots. Everything in \cref{alg:core}, the Jacobi method and the $\chi^2$ and $F$ quantiles (series for the regularised incomplete gamma function, continued fraction for the incomplete beta function \citep{nr}, both inverted by bisection) is written from scratch.
+
+\begin{table}[H]
+\centering
+\caption{Parameters used in all experiments and how they were chosen.}
+\label{tab:params}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{How it was chosen} \\
+\midrule
+Channels $d$ & 21 ($H$ and $DD$) & UD dropped: exact linear dependence $UD=DD-H$ (\cref{as:pd}) \\
+Transform & natural log & removes skewness, lowers $\cond(\Sh)$ from 958 to 53 (median) \\
+Training size $n$ & 200 (sessions 1--4) & benchmark protocol \citep{km09} \\
+Test sets & 200 genuine, 2{,}500 impostor & sessions 5--8; first 50 typings of each other user \\
+Target false-alarm rate $\alpha$ & 0.01 (also 0.05) & typical monitoring target; $\alpha=0.01$ gives one alarm per 100 normal readings \\
+Threshold & $\tau_F=46.183$ (also $\tau=38.932$) & exact small-sample law \eqref{eq:tauF}; $\chi^2$ for comparison \\
+Jacobi tolerance & $10^{-14}\|\Sh\|_F$ & rounding level for double precision \\
+$LDL\T$ pivot tolerance & $10^{-12}\Sh_{jj}$ & flags a numerically singular $\Sh$ \\
+Ridge $\varepsilon$ (if needed) & $10^{-3}\tr(\Sh)/d$ & only in the singular stress test; not needed on real data \\
+EWMA rate $\lambda$ (Q5) & 0.02 (also 0.01, 0.05) & effective memory $(2-\lambda)/\lambda\approx99$ readings, half a training set \\
+Seeds & \texttt{default\_rng(0)}, \texttt{(2026)} & simulation and resampling; fixed for reproducibility \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Operation counts (leading order) for $n$ training readings, $d$ channels and $m$ readings scored.}
+\label{tab:complexity}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Step} & \textbf{Operations} & \textbf{Order} \\
+\midrule
+log, mean, centring & $3nd$ & $\bigO(nd)$ \\
+covariance $\frac1nX_c\T X_c$ (upper triangle only) & $nd^2$ & $\bigO(nd^2)$ \\
+Jacobi eigendecomposition (whitening route) & $\approx 9d^3$ per few sweeps & $\bigO(d^3)$ \\
+$LDL\T$ factorization & $d^3/3$ & $\bigO(d^3)$ \\
+scoring: forward substitution, $d^2$ & $\approx d^2$ per reading & $\bigO(md^2)$ \\
+contribution analysis (Q4), one reading & $2d^2$ (one product $Kv$) & $\bigO(d^2)$ \\
+Sherman--Morrison update (Q5), one reading & $\approx 4d^2$ & $\bigO(d^2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+For our sizes ($n=200$, $d=21$, $m=2700$) one user needs about $10^6$ operations; all 51 users and every experiment of \cref{sec:questions} run in about 6\,s on a laptop.
+
+\subsection{Validation of the Method and Implementation}
+\label{sec:validation}
+\rubric{Validation of the Method}{5}
+We validated the implementation in four independent ways (\cref{tab:verif}).
+\begin{enumerate}[nosep]
+  \item \textbf{Hand-worked example in exact fractions.} For $x_1=(1,2)$, $x_2=(3,4)$, $x_3=(5,4)$, $x_4=(3,6)$ our functions run on \texttt{Fraction} arrays give $\mh=(3,4)$, $\Sh=\begin{psmallmatrix}2&1\\1&2\end{psmallmatrix}$, $L=\begin{psmallmatrix}1&0\\1/2&1\end{psmallmatrix}$, $D=\diag(2,\tfrac32)$, $\Sh^{-1}=\tfrac13\begin{psmallmatrix}2&-1\\-1&2\end{psmallmatrix}$, and $d^2=\tfrac83$ for $(5,6)$ but $d^2=8$ for $(5,2)$, although both are at Euclidean distance $\sqrt8$ from the mean. With $\alpha=0.05$, $\tau=-2\ln0.05=5.991$ flags only $(5,2)$. All checks are exact (difference 0).
+  \item \textbf{Libraries.} On simulated and real data our results agree with \texttt{numpy.linalg} and \texttt{scipy.stats} to rounding level.
+  \item \textbf{Known truth.} On simulated data every estimate is within 2 standard errors of the truth, the error falls like $n^{-1/2}$ (\cref{fig:errn}), and the held-out false-alarm rate is $\alpha$.
+  \item \textbf{Expected failures.} Heavy tails ($t_3$) raise the false-alarm rate to 0.060 at $\alpha=0.01$; a duplicated channel makes the last pivot $D_6=2.7\times10^{-15}$ and the $LDL\T$ routine stops, as \cref{as:pd} predicts.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Verification table (condensed). Every number is printed by the named script. For stress tests, ``pass'' means the expected failure occurs.}
+\label{tab:verif}
+\begin{tabular}{@{}llllc@{}}
+\toprule
+\textbf{Data (script)} & \textbf{Quantity} & \textbf{Compared with} & \textbf{Difference} & \textbf{Pass} \\
+\midrule
+Small example (\texttt{small\_example.py}) & $\Sh\Sh^{-1}$; $d^2$ ($LDL\T$); mean training $d^2$ & $I$; $v\T\Sh^{-1}v$; $d=2$ (exact) & 0; 0; 0 & \checkmark \\
+Small example & $\tau$, $\alpha=0.05$ & $-2\ln\alpha$ & $4\times10^{-15}$ & \checkmark \\
+Simulation $n=5000$ (\texttt{check\_simulation.py}) & $L_c$; $\Sh^{-1}$; eigenvalues & \texttt{cholesky}; \texttt{inv}; \texttt{eigh} & $4\times10^{-16}$; $3\times10^{-17}$; $1\times10^{-14}$ & \checkmark \\
+Simulation $n=5000$ & $\tau=\chi^2_{5,0.99}$ & \texttt{scipy.stats.chi2.ppf} & $3\times10^{-14}$ & \checkmark \\
+Simulation $n=5000$ & $\mh$; $\Sh$ & true $\mu$; true $\Sigma$ & max $|z|=1.6$; rel.\ $0.029$, max $|z|=2.0$ & \checkmark \\
+Simulation $n=50$--$10^4$ & error vs $n$ & slope $-1/2$ & $-0.51$ ($\mh$), $-0.50$ ($\Sh$) & \checkmark \\
+Simulation $n=5000$ & false-alarm rate, held out & $\alpha=0.01$ & 0.0104 (band $0.010\pm0.004$) & \checkmark \\
+Simulation $n=200$, $d=21$ & false-alarm rate & $\alpha=0.01$ & $\chi^2$: 0.043; $F$: 0.010 & \checkmark \\
+Stress: $t_3$; duplicated channel & false-alarm rate; pivot $D_6$ & 0.01; 0 & 0.060 (fails); LDL stops & \checkmark \\
+Real, all 51 users (\texttt{run\_real.py}) & $d^2$, Cholesky route & $v\T(\texttt{inv}\,\Sh)v$ & max rel.\ $7\times10^{-16}$ & \checkmark \\
+Real, \texttt{s002} & $\tau_F$, $\alpha=0.01$ & \texttt{scipy.stats.f.ppf} & $7\times10^{-13}$ & \checkmark \\
+Real (\texttt{final\_questions.py}) & $r_j^2$ & $d^2-d^2_{(-j)}$ by refitting & $5\times10^{-14}$ & \checkmark \\
+Real (\texttt{final\_questions.py}) & Sherman--Morrison $\Sh^{-1}$ & \texttt{numpy.linalg.inv} & max rel.\ $2\times10^{-14}$ & \checkmark \\
+\midrule
+Real, all users, log & false-alarm rate ($F$) & $\alpha=0.01$ & 0.141 & $\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.5\linewidth}\centering
+\includegraphics[width=\linewidth]{sim_error_vs_n.png}
+\caption{Estimation error against $n$ (log--log).}\label{fig:errn}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.24\linewidth}\centering
+\includegraphics[width=\linewidth]{sim_iter3_d2_qq.png}
+\caption{Normal data.}\label{fig:qqsim}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.24\linewidth}\centering
+\includegraphics[width=\linewidth]{sim_stress_t3_qq.png}
+\caption{$t_3$ data.}\label{fig:qqt3}
+\end{subfigure}
+\caption{Simulation checks. (a) Mean error over 200 data sets per $n$; fitted slopes $-0.507$ ($\mh$) and $-0.503$ ($\Sh$) match the theoretical $-1/2$. (b) Held-out $d^2$ against $\chi^2_5$ quantiles for normal data: on the line. (c) The same for heavy-tailed $t_3$ data: the upper tail bends far above the line, so too many normal readings cross $\tau$.}
+\label{fig:sim}
+\end{figure}
+
+%% =====================================================================
+\section{Results and Analysis}
+\label{sec:results}
+
+\subsection{Experimental Setup, Metrics and Baselines}
+\rubric{Evaluation Metrics \& Baselines}{5}
+\textbf{Metrics.} The \emph{false-alarm rate} (FA) is the share of genuine held-out readings flagged, $\frac{1}{m_{\text{gen}}}\sum_k\mathbf 1\{d^2(x_k)>\tau\}$; under the model it equals $\alpha$ with standard error $\sqrt{\alpha(1-\alpha)/200}=0.007$ at $\alpha=0.01$. The \emph{detection rate} (DR) is the share of the 2{,}500 impostor readings flagged. Because FA and DR trade off through $\tau$, we also report the threshold-free \emph{equal-error rate} (EER), the error at the threshold where FA equals the miss rate $1-\text{DR}$, the metric of \citet{km09}. All rates are means over the 51 genuine users.
+
+\textbf{Baselines.} (i) \emph{Per-channel limits:} flag if any standardised channel $|z_j|=|x_j-\mh_j|/\sqrt{\Sh_{jj}}$ exceeds $c$, with the \v{S}id\'ak cut $c=3.493$ chosen so that $d=21$ independent normal channels would give FA $=\alpha=0.01$ overall. (ii) \emph{Euclidean distance} $\|x-\mh\|^2$, which ignores both scale and correlation.
+
+\textbf{Scenarios.} Normal operation (genuine sessions 5--8), faults (impostors), simulated normal and heavy-tailed data, singular and near-singular covariance, injected single-channel faults (Q4) and impostor bursts inside a genuine stream (Q5).
+
+\subsection{Main Results}
+\rubric{Results Presentation}{5}
+\Cref{tab:results} compares the detectors on the real data, \cref{tab:transforms} shows the effect of the transform and threshold, and \cref{fig:rates} summarises the rates at $\alpha=0.01$.
+
+\begin{table}[H]
+\centering
+\caption{Detectors on the real data, mean over 51 users, $\alpha=0.01$ (best in bold). Rows with the same threshold rule are directly comparable; the EER column needs no threshold.}
+\label{tab:results}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Score} & \textbf{Threshold rule} & \textbf{FA} $\downarrow$ & \textbf{DR} $\uparrow$ & \textbf{EER} $\downarrow$ \\
+\midrule
+Per-channel limits $\max_j|z_j|$ & \v{S}id\'ak theory, $c=3.493$ & 0.167 & 0.796 & \multirow{2}{*}{0.171} \\
+Per-channel limits $\max_j|z_j|$ & empirical 99\% of training & 0.024 & 0.211 & \\
+Euclidean $\|x-\mh\|^2$ & empirical 99\% of training & 0.016 & 0.296 & \multirow{2}{*}{0.168} \\
+Euclidean $\|x-\mh\|^2$ & matched to Mahalanobis FA & 0.141 & 0.779 & \\
+\midrule
+Mahalanobis $d^2$ & $\chi^2_{21}$, $\tau=38.93$ & 0.201 & \textbf{0.932} & \multirow{3}{*}{\textbf{0.118}} \\
+Mahalanobis $d^2$ & $F$, $\tau_F=46.18$ & 0.141 & 0.889 & \\
+Mahalanobis $d^2$ & empirical 99\% of training & 0.050 & 0.644 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Effect of the transform and threshold, mean over 51 users.}
+\label{tab:transforms}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+& & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+\textbf{Channels} & \textbf{Threshold} & \textbf{FA} & \textbf{DR} & \textbf{FA} & \textbf{DR} \\
+\midrule
+raw seconds & $\chi^2_{21}$ & 0.173 & 0.862 & 0.236 & 0.912 \\
+raw seconds & $F$ & 0.127 & 0.799 & 0.178 & 0.868 \\
+log hold times only & $\chi^2_{21}$ & 0.144 & 0.867 & 0.193 & 0.913 \\
+log hold times only & $F$ & 0.111 & 0.810 & 0.149 & 0.874 \\
+log all 21 (our model) & $\chi^2_{21}$ & 0.201 & 0.932 & 0.280 & 0.962 \\
+log all 21 (our model) & $F$ & 0.141 & 0.889 & 0.209 & 0.936 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\linewidth]{real_rates.png}
+\caption{False-alarm and detection rates at $\alpha=0.01$ for each transform and threshold, mean over the 51 users. The dashed line is the target $\alpha=0.01$: every false-alarm bar is 11 to 20 times higher.}
+\label{fig:rates}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{real_d2_qq.png}
+\caption{User \texttt{s002}, log channels. Left: sorted $d^2$ against $\chi^2_{21}$ quantiles for training (blue) and genuine held-out readings (green). Right: $d^2$ of genuine held-out and 2{,}500 impostor readings with the $\chi^2_{21}$ density and both thresholds. Genuine and impostor scores separate well, but genuine held-out scores lie far above the $\chi^2_{21}$ law.}
+\label{fig:realqq}
+\end{figure}
+
+\subsection{Interpretation of Results}
+\label{sec:interpretation}
+\rubric{Interpretation of Results}{5}
+The multivariate detector \emph{ranks} readings well: its EER of 0.118 is about 30\% lower than that of per-channel limits (0.171) and Euclidean distance (0.168), and at the same false-alarm rate it detects 88.9\% of impostors against 77.9\% for Euclidean distance. What fails on real data is the \emph{calibration} of the threshold: \cref{fig:realqq} shows that held-out genuine distances are much larger than $\chi^2_{21}$ predicts. The research questions are answered as follows (details in \cref{sec:questions}).
+\begin{description}[nosep,leftmargin=3em,style=nextline]
+  \item[RQ1] Yes. The EER is lower than that of per-channel limits for all 51 users; on average 13.1\% of the impostors that the multivariate detector flags pass every per-channel check (\cref{sec:q1}).
+  \item[RQ2] Time dependence is real and the main problem: lag-1 autocorrelation has median 0.25; false alarms rise from 0.118 in session 5 to 0.185 in session 8; a random split would under-report them (0.115 vs 0.141). Averaging readings in windows makes things worse (FA 0.69 at $w=5$) because it amplifies drift; refitting on the latest 200 readings lowers FA to 0.128 and raises DR to 0.918 (\cref{sec:q2}).
+  \item[RQ3] On simulated normal data the $F$ threshold is exact (observed 0.010 at $\alpha=0.01$, and on the diagonal for all $\alpha$ from 0.001 to 0.2). On real data it is not: 0.141 at $\alpha=0.01$, for every user outside $\alpha\pm2$ SE. Calibrating the threshold on a later held-out session brings FA to 0.030 at the cost of detection (\cref{sec:q3}).
+  \item[RQ4] Yes, mostly. The conditional contribution $r_j^2=d^2-d^2_{(-j)}$ names the faulty channel first in 73.6\% of injected offsets and among the top 3 in 91.9\%; for faults that break the relation between channels it reaches 67.8\% top-1 and 94.3\% top-3, while the marginal $z_j^2$ gets 57.9\% and 88.1\% (\cref{sec:q4}).
+  \item[RQ5] Partly. A gated EWMA update of the mean alone lowers FA from 0.141 to 0.105 while still detecting 85.9\% of an impostor burst; an ungated update absorbs the burst (detection falls to 27.4\%). Remaining-useful-life prediction is proposed but not tested, because our data have no failure times (\cref{sec:q5}).
+\end{description}
+
+\subsection{Limitations, Sensitivity and Applicability}
+\rubric{Limitations \& Sensitivity}{5}
+\textbf{Sensitivity to key choices.} (i) \emph{Threshold:} moving from $\chi^2$ to $F$ lowers FA by 6 points and DR by 4 points (\cref{tab:transforms}); an empirical or chronologically calibrated threshold trades much more detection for calibration (\cref{tab:q3}). (ii) \emph{Transform:} the log of all channels gives the best detection but also the highest FA, because it also makes the drift in the latencies more visible. (iii) \emph{Ridge:} on our log channels a ridge $\varepsilon=6\times10^{-5}$ changes $\cond(\Sh)$ from 67.9 to 67.3 and the rates by at most 0.001, so it is not needed. (iv) \emph{Training contamination:} removing the 5 most extreme training readings changes the rates by about 2 points. (v) \emph{Sample size:} with $n/d=9.5$ the plug-in $\chi^2$ threshold alone would give 4.3 times too many false alarms even on perfect data (\cref{tab:verif}).
+
+\textbf{Limitations.}
+\begin{itemize}[nosep]
+  \item \emph{Non-stationarity} (\cref{as:iid}) is the dominant cause of the gap between theory and practice; the static model describes an earlier version of the user. The same will happen on a machine whose normal state changes with wear or season.
+  \item \emph{Heavy tails} (\cref{as:normal}) remain after the log transform; even without drift a normal-theory threshold would be too low in the far tail (the $t_3$ stress test gives six times too many alarms).
+  \item \emph{Proxy data.} Our ``sensors'' are keystroke timings, not machine sensors. The method and all conclusions about correlated channels, drift and calibration transfer directly, but true machine faults are often gradual, whereas an impostor is an abrupt change, and we cannot test remaining-useful-life prediction.
+  \item \emph{One model per user} needs 200 clean readings before monitoring starts.
+\end{itemize}
+\textbf{Applicability.} The detector costs $\bigO(d^2)$ per reading and is cheap enough for embedded monitoring. For deployment we would use the $F$ threshold only as a starting point and calibrate it on recent normal data, adapt the mean as in Q5, and report the contribution analysis of Q4 with every alarm.
+
+%% =====================================================================
+\section{Answers to the Assigned Report Questions}
+\label{sec:questions}
+All numbers in this section are printed by \texttt{src/final\_questions.py} (output saved as \texttt{docs/final\_report/final\_questions\_output.txt}).
+
+%% ---------------------------------------------------------------------
+\subsection[Question 1]{Question 1: Channels, preprocessing, and why a multivariate model catches faults that per-sensor thresholds miss}
+\label{sec:q1}
+\textbf{Question.} Which sensor channels did you use, and how did you preprocess them (resampling, normalization, windowing)? Why does a multivariate model catch faults that per-sensor thresholds miss? Show an example.
+
+\textbf{Answer.} We used $d=21$ timing channels per reading: the 11 hold times and 10 keydown--keydown latencies, in log seconds; the 10 keyup--keydown channels were dropped because they are exact linear combinations of the others. A multivariate model catches faults that per-channel thresholds miss because it scores the \emph{joint} reading against the covariance of normal operation: a reading can be ordinary in every channel separately and still be an impossible \emph{combination}.
+
+\textbf{Preprocessing.} (i) \emph{Resampling:} not needed. Each reading is one complete typing, so all 21 channels are aligned by construction; there are no missing values. (ii) \emph{Normalization:} the log transform (\cref{sec:prep}). Standardising each channel is unnecessary for the Mahalanobis distance, because $d^2$ is invariant under any invertible affine map $x\mapsto Ax+b$: the covariance becomes $A\Sh A\T$ and $(Av)\T(A\Sh A\T)^{-1}(Av)=v\T\Sh^{-1}v$. (iii) \emph{Windowing:} each reading is a natural window (one password). Averaging several readings is studied in Q2; it fails on our data because of drift.
+
+\textbf{Why per-channel limits miss faults.} Per-channel limits accept the box $\{|z_j|\le c\ \forall j\}$; the multivariate model accepts the ellipsoid $\{d^2\le\tau\}$. When two channels are correlated with coefficient $r$, the ellipsoid is narrow across the diagonal: a reading with $z_1=-z_2=z$ has $d^2=2z^2/(1-r)$, so at $r=0.6$ it is flagged at $|z|=\sqrt{0.4\cdot9.21/2}=1.36$ while each per-channel check waits until $|z|=2.81$ (the two-channel \v{S}id\'ak cut at $\alpha=0.01$). \Cref{fig:q1box} shows this on the most correlated pair of channels of user \texttt{s002} ($r=0.60$): 43 impostor readings lie inside the per-channel box but outside the ellipse, against 14 the other way round.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{final_q1_box_vs_ellipse.png}
+\caption{Two correlated timing channels of user \texttt{s002} (log latencies \texttt{five}$\to$\texttt{Shift} and \texttt{Shift}$\to$\texttt{o}). Both detectors are set to 1\% false alarms under normality. Orange impostor readings pass both per-channel limits (dashed box) but lie outside the Mahalanobis ellipse, because they break the positive correlation of the two channels.}
+\label{fig:q1box}
+\end{figure}
+
+\textbf{Example in all 21 channels.} Against user \texttt{s002}, 524 of the 2{,}500 impostor readings pass every per-channel check ($|z_j|<3.493$ for all $j$), yet 335 of these have $d^2>\tau_F$ and are caught by the multivariate detector. The most extreme is a typing by subject \texttt{s020} with $d^2=160.3$, more than three times $\tau_F=46.2$, while its largest $|z_j|$ is only 3.45. Its contribution profile is in \cref{fig:q4} (Q4).
+
+\textbf{Over all users} (\cref{tab:results}): per-channel limits at the theoretical cut give FA 0.167 and DR 0.796, while the multivariate detector ($F$ threshold) gives \emph{both} fewer false alarms (0.141) and more detections (0.889). The EER is 0.118 against 0.171 and is lower for all 51 users, and on average 13.1\% of the impostors the multivariate detector flags pass every per-channel check.
+
+%% ---------------------------------------------------------------------
+\subsection[Question 2]{Question 2: Autocorrelation and its effect on false alarms}
+\label{sec:q2}
+\textbf{Question.} Sensor readings are correlated in time, while your MVN model treats samples as independent. How did you handle autocorrelation (e.g., window features or residuals from a time-series model), and how does it affect false alarms?
+
+\textbf{Answer.} Our readings are correlated in time in two ways: weak short-range autocorrelation within a session and strong drift between sessions. We handled it by (i) measuring it, (ii) always evaluating on a chronological split so that the reported false-alarm rate includes its effect, (iii) testing window features, which we rejected, and (iv) refitting on a sliding window of recent readings (and, in Q5, adapting the mean online). Time dependence is the main reason false alarms are 14\% instead of 1\%.
+
+\textbf{Measured autocorrelation.} For each user and channel we computed the lag-$k$ autocorrelation of the training readings, using only pairs within a session. Centred by the overall training mean, the median lag-1 value is 0.25 and 78\% of (user, channel) pairs exceed the white-noise band $2/\sqrt{200}=0.14$. Centred by each session's own mean, which removes the between-session drift, the median drops to 0.14 (49\% exceed the band). The autocorrelation decays slowly instead of vanishing after lag 1 (\cref{fig:q2acf}), the signature of a slowly moving mean rather than a short-memory process. The anomaly score itself, $\log d^2$ on the genuine held-out stream, has lag-1 autocorrelation 0.13: false alarms come in runs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{final_q2_acf.png}
+\caption{Autocorrelation against lag within a session, median over the 51 users (and the 21 channels). Removing each session's mean (orange) roughly halves it, so much of the dependence is drift; what remains decays slowly.}
+\label{fig:q2acf}
+\end{figure}
+
+\textbf{Effect on false alarms} ($F$ threshold, $\alpha=0.01$; \cref{tab:q2}).
+\begin{itemize}[nosep]
+  \item \emph{Chronological versus random split.} If we ignored time and split each user's 400 readings at random, the false-alarm rate would be 0.115; the honest chronological split gives 0.141. Even the random split is far above 0.01, because neighbouring readings are correlated and heavy-tailed.
+  \item \emph{Growing with time.} With the model fitted on sessions 1--4, the false-alarm rate is 0.118, 0.109, 0.154 and 0.185 in sessions 5, 6, 7 and 8: the further the test data are from the training data, the more the drift.
+\end{itemize}
+
+\textbf{Window features (rejected).} Averaging $w$ consecutive readings $\bar x_w$ reduces noise. Under the iid model $\bar x_w-\mh\sim\mathcal N\big(0,(\tfrac1w+\tfrac1n)\Sigma\big)$, independent of $\Sh$, so the $F$ threshold generalises to
+\begin{equation}
+\tau_w=\Big(\frac1w+\frac1n\Big)\frac{nd}{n-d}\,F_{d,n-d,1-\alpha},
+\label{eq:tauw}
+\end{equation}
+which reduces to $\tau_F$ at $w=1$. On the real data, however, the false-alarm rate rises from 0.141 ($w=1$) to 0.687 ($w=5$) and 0.924 ($w=10$), even though detection reaches 1.000. The reason is a simple decomposition. If the held-out mean has drifted by $\delta$, then
+\begin{equation}
+\E\big[(\bar x_w-\mh)\T\Sh^{-1}(\bar x_w-\mh)\big]\approx \frac{d\,\kappa_w}{w}+\Delta,\qquad \Delta=\delta\T\Sigma^{-1}\delta,
+\label{eq:drift}
+\end{equation}
+where $\kappa_w=1+2\sum_{k=1}^{w-1}(1-\tfrac kw)\rho_k\ge1$ is the variance inflation from autocorrelation $\rho_k$. Averaging shrinks the noise term like $1/w$ but leaves the drift term $\Delta$ untouched, while the threshold \eqref{eq:tauw} shrinks like $1/w$. Fitting \eqref{eq:drift} to the mean scores for $w\in\{1,2,5,10,25,50\}$ gives median $d\kappa_w\approx23.0$ (close to the iid value $d=21$, so short-range autocorrelation is mild, $\kappa\approx1.1$) and median drift $\Delta=7.7$, positive for all 51 users. For $w=50$, $\tau_w=1.15$, far below $\Delta$: every genuine window is flagged. Window features are only safe once the drift has been removed.
+
+\textbf{Sliding-window refit (adopted).} Refitting before each test session on the latest 200 genuine readings (a time-series ``local level'' model) lowers the false-alarm rate from 0.141 to 0.128 and raises detection from 0.889 to 0.918; in session 8 the false-alarm rate falls from 0.185 to 0.148. A residual approach (fitting an AR or VAR model and scoring its residuals) would also remove the slowly moving mean, but it needs the previous reading of the same stream, and once an impostor takes over, the residual compares the impostor with themselves, which hides sustained faults. The gated adaptive mean of Q5 avoids this.
+
+\begin{table}[H]
+\centering
+\caption{Time dependence and false alarms ($F$ threshold, $\alpha=0.01$, mean over 51 users).}
+\label{tab:q2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Setting} & \textbf{FA} & \textbf{DR} \\
+\midrule
+random 50/50 split of the 400 readings (ignores time) & 0.115 & --- \\
+chronological: train sessions 1--4, test sessions 5--8 (reported setting) & 0.141 & 0.889 \\
+\quad test session 5 / 6 / 7 / 8 only & 0.118 / 0.109 / 0.154 / 0.185 & --- \\
+window features, $w=5$ & 0.687 & 1.000 \\
+window features, $w=10$ & 0.924 & 1.000 \\
+sliding refit on the latest 200 genuine readings & 0.128 & 0.918 \\
+gated adaptive mean, $\lambda=0.02$ (Q5) & 0.105 & 0.859$^{*}$ \\
+\bottomrule
+\multicolumn{3}{@{}l}{\footnotesize $^{*}$detection of a 50-reading impostor burst inserted in the stream (\cref{sec:q5}).}
+\end{tabular}
+\end{table}
+
+%% ---------------------------------------------------------------------
+\subsection[Question 3]{Question 3: Threshold and false-alarm rate}
+\label{sec:q3}
+\textbf{Question.} How did you set the Mahalanobis or density threshold, and what is the false-alarm rate on normal operation? Relate it to the $\chi^2$ distribution.
+
+\textbf{Answer.} We set the threshold from the distribution of $d^2$ under the normal model: $\tau=\chi^2_{d,1-\alpha}$ for known parameters and the exact small-sample $\tau_F$ of \eqref{eq:tauF} for estimated ones, both computed by our own quantile functions. At $\alpha=0.01$ the false-alarm rate on normal operation is 0.010 on simulated data but 0.141 on the real held-out sessions.
+
+\textbf{Relation to the $\chi^2$ distribution.} If $x\sim\mathcal N(\mu,\Sigma)$, then $z=\Sigma^{-1/2}(x-\mu)$ is an affine map of a normal vector with $\E z=0$ and $\Cov z=\Sigma^{-1/2}\Sigma\Sigma^{-1/2}=I$, so $z_1,\dots,z_d$ are i.i.d.\ $\mathcal N(0,1)$ and $d^2=z\T z=\sum_jz_j^2\sim\chi^2_d$ (\cref{thm:chi2}). Hence $\Prob(d^2>\chi^2_{d,1-\alpha})=1-(1-\alpha)=\alpha$, and among $m$ normal readings the expected number of alarms is $m\alpha$. Two refinements matter at our sizes. (i) With $\mh,\Sh$ estimated from $n=200$ readings, the new reading's distance is larger on average, $\frac{n-d}{d(n+1)}d^2\sim F_{d,n-d}$; as $n\to\infty$ this tends to $\chi^2_d$, but at $n/d=9.5$ the $\chi^2$ cut gives 0.043 instead of 0.010 (\cref{fig:q3}, open blue). (ii) On the training data themselves the mean of $d^2$ is exactly $d$ for \emph{any} data (\cref{prop:meand}), so training distances cannot check the threshold: it must be checked on held-out normal data.
+
+\textbf{Observed false-alarm rates.} \Cref{fig:q3} plots observed against nominal $\alpha$. On simulated iid normal data with $n=200$, $d=21$ (100 repetitions, 2{,}000 new readings each), the $F$ threshold lies on the diagonal for every $\alpha$ from 0.001 to 0.2. On the real held-out sessions both theoretical thresholds lie far above it: at $\alpha=0.01$ the false-alarm rate is 0.201 ($\chi^2$) and 0.141 ($F$), and no user is within $\alpha\pm2\,\text{SE}=0.010\pm0.014$. The curve is also much flatter than the diagonal: lowering $\alpha$ tenfold from 0.01 to 0.001 only lowers FA from 0.141 to 0.092, because the real upper tail of $d^2$ is much heavier than $\chi^2_{21}$ (drift and heavy tails, \cref{tab:assump}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{final_q3_calibration.png}
+\caption{Observed against nominal false-alarm rate (log--log). Blue: simulated iid normal data, $n=200$, $d=21$; the $F$ threshold is exact, the $\chi^2$ threshold is too low. Orange: real held-out sessions 5--8, mean over 51 users; both thresholds give far too many alarms. Green: threshold calibrated on session 4 with a model fitted on sessions 1--3 (at $\alpha\le0.005$ this uses the extreme of only 50 calibration readings, hence the flat start).}
+\label{fig:q3}
+\end{figure}
+
+\textbf{Data-driven thresholds.} Since the theory fails, we compared thresholds that are estimated from data (\cref{tab:q3}). The empirical 99\% point of the training $d^2$ is too low (FA 0.050), because training points were used to fit the model. Five-fold cross-validation with folds of consecutive readings gives 0.011, almost exactly $\alpha$, because its folds straddle sessions and so include the drift; a \emph{chronological} calibration (fit sessions 1--3, take the 99\% point of session 4) gives 0.030. Both cost a large share of detection (0.267 and 0.439), because the threshold must rise above the drift. Since the EER is unchanged (0.118), this is the same detector at a different operating point; the choice of $\alpha$ is a choice of how many false alarms the operator can afford.
+
+\begin{table}[H]
+\centering
+\caption{Thresholds compared on the real data, mean over 51 users. ``Within'' is the share of users whose false-alarm rate is within $\alpha\pm2$ SE.}
+\label{tab:q3}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{$\alpha=0.01$} & \multicolumn{3}{c}{$\alpha=0.05$} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Threshold} & \textbf{FA} & \textbf{within} & \textbf{DR} & \textbf{FA} & \textbf{within} & \textbf{DR} \\
+\midrule
+$\chi^2_{21}$ quantile \eqref{eq:tau} & 0.201 & 0.00 & 0.932 & 0.280 & 0.00 & 0.962 \\
+$F$ quantile \eqref{eq:tauF} & 0.141 & 0.00 & 0.889 & 0.209 & 0.04 & 0.936 \\
+empirical, training $d^2$ & 0.050 & 0.22 & 0.644 & 0.121 & 0.37 & 0.855 \\
+5-fold cross-validated (consecutive folds) & 0.011 & 0.90 & 0.267 & 0.048 & 0.71 & 0.644 \\
+chronological (fit 1--3, calibrate on 4) & 0.030 & 0.51 & 0.439 & 0.070 & 0.57 & 0.681 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ---------------------------------------------------------------------
+\subsection[Question 4]{Question 4: Which channel caused the alarm? Contribution analysis}
+\label{sec:q4}
+\textbf{Question.} When an anomaly is detected, how can you identify which sensor(s) caused it? Propose and show a contribution analysis (e.g., per-feature contribution to Mahalanobis distance).
+
+\textbf{Answer.} We propose ranking channels by their \emph{conditional contribution} $r_j^2$, the amount by which $d^2$ would drop if channel $j$ were removed. It has a closed form that costs one matrix--vector product, is never negative, and in fault-injection tests names the faulty channel first in 74\% of cases and among the top three in 92\%.
+
+\textbf{Three candidate contributions.} With $v=x-\mh$ and $K=\Sh^{-1}$:
+\begin{align}
+\text{marginal:}\quad & z_j^2=v_j^2/\Sh_{jj}, \label{eq:z2}\\
+\text{additive:}\quad & c_j=v_j\,(Kv)_j,\qquad \textstyle\sum_jc_j=v\T Kv=d^2, \label{eq:cj}\\
+\text{conditional:}\quad & r_j^2=\frac{(Kv)_j^2}{K_{jj}}=d^2(x)-d^2_{(-j)}(x), \label{eq:r2}
+\end{align}
+where $d^2_{(-j)}$ is the distance computed from the other $d-1$ channels with the corresponding sub-matrices of $\mh$ and $\Sh$. The marginal score ignores correlation, so it cannot see a channel that breaks a relation (the orange points of \cref{fig:q1box}). The additive score splits $d^2$ exactly into $d$ parts but a part can be negative. The conditional score answers the operator's question directly.
+
+\begin{proposition}[Conditional contribution]\label{prop:r2}
+Let $\Sh$ be positive definite, partition the channels into $j$ and the rest $-j$, and let $\hat\mu_{j\mid -j}=\mh_j+\Sh_{j,-j}\Sh_{-j,-j}^{-1}v_{-j}$ and $s_j=\Sh_{jj}-\Sh_{j,-j}\Sh_{-j,-j}^{-1}\Sh_{-j,j}$ be the conditional mean and variance of channel $j$ given the others. Then
+\[
+d^2(x)=d^2_{(-j)}(x)+\frac{(x_j-\hat\mu_{j\mid-j})^2}{s_j},\qquad\text{and}\qquad \frac{(x_j-\hat\mu_{j\mid-j})^2}{s_j}=\frac{(Kv)_j^2}{K_{jj}}=r_j^2 .
+\]
+\end{proposition}
+\begin{proof}
+Order the channels so that $j$ is last and write $\Sh=\begin{psmallmatrix}A&b\\b\T&c\end{psmallmatrix}$ with $A=\Sh_{-j,-j}$, $b=\Sh_{-j,j}$, $c=\Sh_{jj}$, and $v=(v_{-j},v_j)$. The scalar $s_j=c-b\T A^{-1}b$ is the Schur complement of $A$; it is positive because $\Sh$ is positive definite. Block elimination gives
+\[
+\Sh^{-1}=\begin{pmatrix}A^{-1}+A^{-1}bb\T A^{-1}/s_j & -A^{-1}b/s_j\\ -b\T A^{-1}/s_j & 1/s_j\end{pmatrix}
+\]
+[check by multiplying by $\Sh$]. Expanding $v\T\Sh^{-1}v$ and completing the square,
+\[
+v\T\Sh^{-1}v=v_{-j}\T A^{-1}v_{-j}+\frac{(v_j-b\T A^{-1}v_{-j})^2}{s_j}.
+\]
+The first term is $d^2_{(-j)}$ and $v_j-b\T A^{-1}v_{-j}=x_j-\hat\mu_{j\mid-j}$. From the last row of $\Sh^{-1}$, $K_{jj}=1/s_j$ and $(Kv)_j=(v_j-b\T A^{-1}v_{-j})/s_j$, so $(Kv)_j^2/K_{jj}=(v_j-b\T A^{-1}v_{-j})^2/s_j$.
+\end{proof}
+Under the normal model with known parameters, $x_j-\mu_{j\mid-j}$ is normal with variance $s_j$, so $r_j^2\sim\chi^2_1$ and each contribution can be read on a familiar scale (values above $\chi^2_{1,0.99}=6.63$ are unusual). This is the MYT decomposition of the $T^2$ statistic used in process control \citep{mason1995}. Numerically, our closed form agrees with refitting on the other 20 channels to $5\times10^{-14}$ (\cref{tab:verif}).
+
+\textbf{Example.} \Cref{fig:q4} shows all three contributions for the impostor reading of Q1 ($d^2=160.3$, every $|z_j|<3.49$). The conditional score points to the latency \texttt{n}$\to$\texttt{l} ($r^2=65.1$), then the hold times of \texttt{e} (39.5) and \texttt{n} (27.8). The latency \texttt{n}$\to$\texttt{l} has an ordinary marginal $z=-3.2$, but given the other 20 timings it is far from what the user would produce.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{final_q4_contributions.png}
+\caption{Contributions of the 21 channels to $d^2=160.3$ for an impostor reading scored against user \texttt{s002}. Grey: marginal $z_j^2$. Blue: additive $c_j$ (sums to $d^2$; can be negative). Orange: conditional $r_j^2$, the drop in $d^2$ if channel $j$ were removed.}
+\label{fig:q4}
+\end{figure}
+
+\textbf{Validation by fault injection.} For each of the 51 users we took 20 random genuine held-out readings and, for each of the 21 channels in turn, injected one of two faults (21{,}420 trials each): an \emph{offset} $x_j\gets x_j+3\sqrt{\Sh_{jj}}$ (a biased sensor), and a \emph{relation break}, $x_j$ moved to 3 conditional standard deviations from its conditional mean given the other channels (a sensor that no longer tracks the process). The relation breaks are hard for per-channel limits: the faulty channel has median $|z_j|=2.55$, and 93\% of them stay inside the per-channel cut. \Cref{tab:q4} reports how often each rule ranks the faulty channel first or in the top three. The conditional score is best at top-1 for both faults; the additive score is close and slightly better at top-3; the marginal score is worst, especially for relation breaks. Accuracy is limited by the genuine readings themselves, which already carry drift (some single-channel faults are smaller than a reading's own deviation, and only 31\% of offset faults and 18\% of relation breaks push the reading over $\tau_F$).
+
+\begin{table}[H]
+\centering
+\caption{Fault localisation: share of 21{,}420 injected single-channel faults for which the rule ranks the faulty channel first (top-1) or among the top three (top-3).}
+\label{tab:q4}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Offset} ($+3$ sd)} & \multicolumn{2}{c}{\textbf{Relation break}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Contribution rule} & top-1 & top-3 & top-1 & top-3 \\
+\midrule
+marginal $z_j^2$ \eqref{eq:z2} & 0.660 & 0.901 & 0.579 & 0.881 \\
+additive $c_j$ \eqref{eq:cj} & 0.716 & \textbf{0.933} & 0.658 & \textbf{0.956} \\
+conditional $r_j^2$ \eqref{eq:r2} & \textbf{0.736} & 0.919 & \textbf{0.678} & 0.943 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ---------------------------------------------------------------------
+\subsection[Question 5 (Challenge)]{Question 5 (Challenge): An adaptive detector for drift, and remaining useful life}
+\label{sec:q5}
+\textbf{Question.} Machines wear and operating conditions change, so ``normal'' drifts. How would you build an adaptive detector (e.g., recursive mean/covariance updates) that tracks slow drift but still catches sudden faults, and how would you predict remaining useful life?
+
+\textbf{Answer (position).} Separate the two time scales: let the model follow slow drift through a recursive update with a long memory, but \emph{gate} the update so that a reading that raises an alarm is never learned, and adapt the mean before the covariance. We tested this on our data as a preliminary experiment: a gated update of the mean alone lowers false alarms from 0.141 to 0.105 while still detecting 86\% of an impostor burst, whereas an ungated update learns the burst and detects only 27\% of it. Remaining-useful-life prediction we can only propose, because keystroke data have no failure times.
+
+\textbf{Recursive updates.} With forgetting factor $\lambda\in(0,1)$ and $v_t=x_t-\mu_{t-1}$, the exponentially weighted estimates are
+\begin{equation}
+\mu_t=\mu_{t-1}+\lambda v_t,\qquad \Sigma_t=(1-\lambda)\big(\Sigma_{t-1}+\lambda v_tv_t\T\big),
+\label{eq:ewma}
+\end{equation}
+which weight a reading $k$ steps old by about $\lambda(1-\lambda)^k$, an effective memory of $(2-\lambda)/\lambda$ readings. Refactorizing $\Sigma_t$ costs $\bigO(d^3)$ per reading; instead the Sherman--Morrison formula updates the precision matrix in $\bigO(d^2)$:
+\begin{equation}
+\Sigma_t^{-1}=\frac{1}{1-\lambda}\Big(K-\frac{\lambda\,Kv_tv_t\T K}{1+\lambda\,v_t\T Kv_t}\Big),\qquad K=\Sigma_{t-1}^{-1}.
+\label{eq:sm}
+\end{equation}
+Over all our runs this agrees with \texttt{numpy.linalg.inv} to a relative $2\times10^{-14}$. (A rank-one Cholesky update would do the same with better numerical stability over long streams \citep{gvl}.)
+
+\begin{algorithm}[H]
+\caption{Gated adaptive detector}
+\label{alg:adaptive}
+\begin{algorithmic}[1]
+  \Require initial fit $(\mu_0,\Sigma_0)$ from clean data, threshold $\tau$, rate $\lambda$, flag \textsc{MeanOnly}
+  \For{each new reading $x_t$}
+    \State $v\gets x_t-\mu_{t-1}$;\ $d^2_t\gets v\T\Sigma_{t-1}^{-1}v$ \Comment{score with the model \emph{before} updating}
+    \If{$d^2_t>\tau$} \State raise alarm; report contributions $r_j^2$ (Q4); \textbf{do not update}
+    \Else
+      \State $\mu_t\gets\mu_{t-1}+\lambda v$
+      \If{\textbf{not} \textsc{MeanOnly}} update $\Sigma_t$ and $\Sigma_t^{-1}$ by \eqref{eq:ewma}--\eqref{eq:sm} \EndIf
+    \EndIf
+  \EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Preliminary experiment.} For each of the 51 users and 3 impostors per user (153 streams), the stream is the genuine sessions 5--8 in order with a burst of 50 impostor readings inserted after reading 100 (a sudden fault). The model starts from sessions 1--4 and uses $\tau_F$. \Cref{tab:q5} and \cref{fig:q5} show the results.
+\begin{itemize}[nosep]
+  \item \emph{Ungated updates learn the fault.} Updating mean and covariance on every reading lowers false alarms (0.113) but the model follows the impostor: only 27.4\% of the burst is detected, and 14.8\% in its second half. This is the failure the question warns about.
+  \item \emph{Gated mean-only adaptation works best.} It lowers false alarms by a quarter (0.141 $\to$ 0.105) and still detects 85.9\% of the burst (static model: 90.3\%), and the result is stable for $\lambda$ from 0.02 to 0.05.
+  \item \emph{Gated covariance updates backfire.} Learning only readings with $d^2\le\tau$ \emph{truncates} the data, so the covariance shrinks, distances grow and false alarms rise to 0.180 at $\lambda=0.02$. The covariance needs a longer memory ($\lambda=0.01$ gives 0.123) or a truncation correction: for a truncated normal, $\E[d^2\mid d^2\le\tau]$ is known, so the update can be rescaled to keep the average accepted $d^2$ at its expected value.
+  \item \emph{Limitation.} The gate can lock out: if normal operation jumps by more than the gate between two sessions (a day passes), every reading is rejected and the model never catches up, as happens at the end of the \texttt{s002} stream in \cref{fig:q5}. A practical system would allow a supervised re-baseline (an operator confirms the new state) or a slow update even for rejected readings with a much smaller $\lambda$.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Adaptive detectors on 153 genuine streams (sessions 5--8) with an inserted 50-reading impostor burst, $\tau_F$, mean over streams.}
+\label{tab:q5}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Detector} & $\lambda$ & \textbf{FA (genuine)} $\downarrow$ & \textbf{Burst DR} $\uparrow$ & \textbf{DR, 2nd half of burst} \\
+\midrule
+static (no update) & --- & 0.141 & 0.903 & 0.898 \\
+mean + covariance, ungated & 0.02 & 0.113 & 0.274 & 0.148 \\
+mean + covariance, gated & 0.02 & 0.180 & 0.937 & 0.913 \\
+mean + covariance, gated & 0.01 & 0.123 & 0.853 & 0.810 \\
+mean only, ungated & 0.02 & 0.152 & 0.638 & 0.493 \\
+mean only, gated & 0.02 & \textbf{0.105} & 0.859 & 0.826 \\
+mean only, gated & 0.05 & 0.108 & 0.839 & 0.792 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{final_q5_adaptive.png}
+\caption{One stream (user \texttt{s002}, burst from \texttt{s003}). The ungated detector (orange) drifts towards the impostor and lets half the burst pass; the gated mean-only detector (blue) keeps the burst above $\tau_F$. After reading 200 (session 8) this user's typing changes abruptly and the gated detector locks out.}
+\label{fig:q5}
+\end{figure}
+
+\textbf{Catching both slow and sudden changes.} The gated recursive model tracks drift and catches sudden faults whose jump exceeds $\tau$. Small, persistent faults would be absorbed slowly, so we would run a second, slow statistic beside it: a multivariate EWMA or CUSUM chart of the whitened residuals $z_t=\Sigma_t^{-1/2}(x_t-\mu_t)$ \citep{lowry1992}, which accumulates evidence of a small shift. A run of alarms from the slow chart that the gate keeps rejecting is the signal that ``normal'' has truly moved and a re-baseline is needed.
+
+\textbf{Predicting remaining useful life (proposal).} The adaptive model already measures how far the machine has moved from its initial healthy state: the health index $h_t=(\mu_t-\mu_0)\T\Sigma_0^{-1}(\mu_t-\mu_0)$, a Mahalanobis distance of the \emph{tracked mean}, which is smooth because $\mu_t$ averages about $1/\lambda$ readings (in our data the analogue is the drift term $\Delta$ of \eqref{eq:drift}). We would model $h_t$ as a degradation process, for example a Wiener process with drift, $h_t=h_0+\beta t+\sigma B_t$, estimate $\beta,\sigma$ from the recent history by least squares, and define failure as $h$ reaching a level $h^\ast$ set from past failures. The remaining useful life is then the first-passage time, which for a Wiener process has an inverse Gaussian distribution with mean $(h^\ast-h_t)/\beta$, so each prediction comes with an interval \citep{lei2018}. To evaluate it we would use run-to-failure data such as the NASA C-MAPSS turbofan simulations \citep{saxena2008}: fit the healthy model on the first cycles of each training engine, choose $\lambda$ and $h^\ast$ on training engines only, and report the RMSE of predicted versus true remaining life, and the coverage of the prediction intervals, on \emph{held-out engines}, with late predictions penalised more than early ones. What remains open is whether a single scalar health index is enough when different fault modes move different channels; the contribution analysis of Q4 could be used to classify the fault mode first.
+
+%% =====================================================================
+\section{Conclusions and Future Work}
+\label{sec:conclusion}
+\rubric{Conclusions \& Future Work}{5}
+We built a from-scratch multivariate normal anomaly detector, proved the results it relies on, and verified every step: on the real data our distances agree with \texttt{numpy.linalg} to a relative $7\times10^{-16}$, and on simulated data the $F$ threshold gives exactly the target false-alarm rate (0.010 at $\alpha=0.01$). On 51 users of the CMU keystroke benchmark, treated as a 21-channel sensor stream, the detector separates normal readings from faults far better than per-channel limits or Euclidean distance (EER 0.118 against 0.171 and 0.168, better than per-channel limits for all 51 users), and 13\% of the faults it catches pass every per-channel check. The theoretical false-alarm rate does not hold on the real stream (0.141 at $\alpha=0.01$), and the cause is drift (false alarms grow from 0.118 to 0.185 across later sessions; drift term $\Delta=7.7$ for every user) together with heavy tails; it is not an implementation error. The Schur-complement contribution $r_j^2$ localises the responsible channel in 74\% of injected faults, and a gated mean-tracking update reduces false alarms to 0.105 without learning impostor bursts.
+
+\textbf{Future work}, each tied to a limitation above:
+\begin{itemize}[nosep]
+  \item \emph{Drift} (\cref{as:iid}): add a truncation-corrected covariance update and a slow MEWMA chart to the gated detector, and select $\lambda$ on held-out streams.
+  \item \emph{Heavy tails} (\cref{as:normal}): replace the normal model by a multivariate $t$ fitted by EM, whose distance has an $F$ distribution with heavier tails, or by a robust covariance (minimum covariance determinant) so that unusual training readings do not inflate $\Sh$.
+  \item \emph{Proxy data}: rerun the identical pipeline, including Q4 and Q5, on a real machine data set with labelled faults and failure times (e.g.\ C-MAPSS) to test the remaining-useful-life proposal.
+  \item \emph{Calibration}: replace the fixed $\alpha$ by a threshold re-estimated on a rolling window of recent normal readings, and report false alarms per day rather than per reading.
+\end{itemize}
+
+%% =====================================================================
+\section{Team Member Contributions}
+\label{sec:contributions}
+\begin{table}[H]
+\centering
+\caption{Contribution of each team member over the whole project (Iterations 1--3, presentation and final report).}
+\label{tab:contributions}
+\begin{tabularx}{\linewidth}{@{}lXc@{}}
+\toprule
+\textbf{Member} & \textbf{Specific contributions} & \textbf{Share} \\
+\midrule
+Bijun Wu & Project leader for Iteration 2. Notation, definitions and the proofs of the MLE (\cref{thm:mle}) and non-negativity of $d^2$; derivation and implementation of the Jacobi and $LDL\T$ routines (\cref{prop:jacobi,prop:ldl}) in \texttt{methods.py}; \texttt{load.py}, \texttt{check\_simulation.py}, \texttt{run\_real.py}, \texttt{baseline\_euclidean.py}, \texttt{final\_questions.py}; data description, simulation and real-data results; final-report experiments and answers for Q1--Q5. Checked Kanchan's derivations and code. & 50\% \\
+Kanchan Patkar & Project leader for Iteration 3. Assumptions section; proofs of $d^2\sim\chi^2_d$, the inverse square root, the false-alarm rate and the mean training distance; hand-worked example and \texttt{small\_example.py}; the $\chi^2$ and $F$ quantile functions, \texttt{simulate.py} and the assumption checks in \texttt{diagnostics.py}; the verification table and the normality analysis. Checked Bijun's derivations, code and final-report answers. & 50\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% =====================================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+%% =====================================================================
+\appendix
+\section{Code and Reproducibility}
+\label{app:code}
+\rubric{Internal Consistency}{5}
+\textbf{Repository:} \coderepo. Seeds are fixed, so every run prints the same numbers; each script ends with the verification-table rows it contributes.
+\begin{lstlisting}[language=bash,numbers=none]
+git clone https://github.com/WUB8/ds5020-anomaly-detection.git
+cd ds5020-anomaly-detection
+pip install numpy pandas matplotlib scipy
+curl -L -o data/DSL-StrongPasswordData.csv \
+     https://www.cs.cmu.edu/~keystroke/DSL-StrongPasswordData.csv
+python3 src/small_example.py        # hand-worked example, exact fractions
+python3 src/check_simulation.py     # simulation checks and figures
+python3 src/run_real.py             # real data: library checks, rates, assumption checks
+python3 src/baseline_euclidean.py   # Euclidean baseline and EER
+python3 src/final_questions.py      # Section 6 (Q1-Q5): per-channel baseline,
+                                    # time dependence, thresholds, contributions, adaptive
+\end{lstlisting}
+
+\section{Proofs of the Main Results}
+\label{app:proofs}
+The rule used at each step is given in square brackets.
+
+\begin{theorem}[MLE of a multivariate normal]\label{thm:mle}
+For $x_1,\dots,x_n$ i.i.d.\ $\mathcal N(\mu,\Sigma)$ with $\Sigma$ positive definite, the log-likelihood
+\[
+\ell(\mu,\Sigma)=-\tfrac{nd}{2}\log(2\pi)-\tfrac n2\log|\Sigma|-\tfrac12\textstyle\sum_{i=1}^n(x_i-\mu)\T\Sigma^{-1}(x_i-\mu)
+\]
+is maximised by $\mh=\frac1nX\T\mathbf 1$ and $\Sh=\frac1nX_c\T X_c$.
+\end{theorem}
+\begin{proof}
+$\ell$ follows from \eqref{eq:mvn} by independence [product of densities] and $\log$ [sum of logs]. \emph{Mean:} $\nabla_\mu\ell=\Sigma^{-1}\sum_i(x_i-\mu)$ [gradient of a quadratic form]; setting it to zero gives $\mh=\frac1n\sum_ix_i$, and the Hessian $-n\Sigma^{-1}$ is negative definite, so this is the unique maximiser for any $\Sigma$. \emph{Covariance:} with $v_i=x_i-\mh$, $\sum_iv_i\T\Sigma^{-1}v_i=\tr(\Sigma^{-1}\sum_iv_iv_i\T)=n\tr(\Sigma^{-1}S)$, $S=\frac1n\sum_iv_iv_i\T$ [scalar equals its trace; cyclic property]. With the precision matrix $K=\Sigma^{-1}$, $\ell=\text{const}+\frac n2(\log|K|-\tr(KS))$ [$|K^{-1}|=1/|K|$]. Since $\partial\log|K|/\partial K=K^{-1}$ and $\partial\tr(KS)/\partial K=S$, the stationary point is $K^{-1}=S$, i.e.\ $\Sh=S=\frac1nX_c\T X_c$ [row $i$ of $X_c$ is $v_i\T$]. $\log|K|$ is concave and $\tr(KS)$ linear in $K$, so this is the global maximum when $S$ is positive definite (\cref{as:pd}).
+\end{proof}
+
+\begin{theorem}[Distribution of $d^2$]\label{thm:chi2}
+If $x\sim\mathcal N(\mu,\Sigma)$ with $\Sigma$ positive definite and $d^2$ uses the true $\mu,\Sigma$, then $d^2(x)\sim\chi^2_d$.
+\end{theorem}
+\begin{proof}
+Let $\Sigma=Q\Lambda Q\T$ and $\Sigma^{-1/2}=Q\Lambda^{-1/2}Q\T$, which is symmetric with $(\Sigma^{-1/2})^2=\Sigma^{-1}$ and $\Sigma^{-1/2}\Sigma\Sigma^{-1/2}=I$ [$Q\T Q=I$]. Put $z=\Sigma^{-1/2}(x-\mu)$. Then $\E z=0$ [linearity] and $\Cov z=\Sigma^{-1/2}\Sigma\Sigma^{-1/2}=I$ [$\Cov(Ax)=A\Cov(x)A\T$], and $z$ is normal [affine map of a normal vector]. Uncorrelated jointly normal variables are independent, so $z_1,\dots,z_d\overset{\text{iid}}{\sim}\mathcal N(0,1)$. Finally $d^2=(x-\mu)\T\Sigma^{-1/2}\Sigma^{-1/2}(x-\mu)=z\T z=\sum_jz_j^2\sim\chi^2_d$ [definition of $\chi^2_d$].
+\end{proof}
+
+\begin{proposition}[Mean training distance]\label{prop:meand}
+With the MLEs, $\frac1n\sum_{i=1}^n(x_i-\mh)\T\Sh^{-1}(x_i-\mh)=d$ for any data with $\Sh$ invertible.
+\end{proposition}
+\begin{proof}
+$\sum_iv_i\T\Sh^{-1}v_i=\tr(\Sh^{-1}\sum_iv_iv_i\T)=\tr(\Sh^{-1}n\Sh)=n\tr(I_d)=nd$ [cyclic property of the trace; \cref{thm:mle}].
+\end{proof}
+
+\begin{proposition}[One Jacobi rotation]\label{prop:jacobi}
+Let $A$ be symmetric with $a_{pq}\neq0$, $p<q$. Put $\theta=\frac{a_{qq}-a_{pp}}{2a_{pq}}$, $t=\frac{\operatorname{sign}\theta}{|\theta|+\sqrt{\theta^2+1}}$, $c=(1+t^2)^{-1/2}$, $s=tc$, and let $J$ be the identity except $J_{pp}=J_{qq}=c$, $J_{pq}=s$, $J_{qp}=-s$. Then $J$ is orthogonal, $A'=J\T AJ$ has the eigenvalues of $A$, $a'_{pq}=0$, and the sum of squares of the off-diagonal entries falls by $2a_{pq}^2$.
+\end{proposition}
+\begin{proof}
+Columns $p,q$ of $J$ are $ce_p-se_q$ and $se_p+ce_q$: unit length [$c^2+s^2=1$] and orthogonal, so $J\T=J^{-1}$ and $A'$ is similar to $A$. Next, $a'_{pq}=(c^2-s^2)a_{pq}+cs(a_{pp}-a_{qq})=c^2a_{pq}(1-t^2-2\theta t)=0$, because $t$ is the smaller root of $t^2+2\theta t-1=0$. An orthogonal similarity preserves $\|A\|_F$, and the $2\times2$ block on $\{p,q\}$ keeps its Frobenius norm, so the diagonal gains $2a_{pq}^2$ and the off-diagonal part loses it. Repeated sweeps therefore drive the off-diagonal part to zero \citep{gvl}; the product of the rotations is $Q$.
+\end{proof}
+
+\begin{proposition}[$LDL\T$ factorization and $d^2$]\label{prop:ldl}
+If $\Sh$ is positive definite, \eqref{eq:ldl} gives $\Sh=LDL\T$ with every $D_j>0$; for $Lw=v$, $v\T\Sh^{-1}v=\sum_jw_j^2/D_j$.
+\end{proposition}
+\begin{proof}
+Entry $(i,j)$, $i\ge j$, of $LDL\T$ is $\sum_{k\le j}L_{ik}D_kL_{jk}$; equating it to $\Sh_{ij}$ with $L_{jj}=1$ and solving for the $k=j$ term gives \eqref{eq:ldl}. For the leading $j\times j$ blocks, $\det\Sh_{[j]}=D_1\cdots D_j$ [$\det L_{[j]}=1$], and each $\Sh_{[j]}$ is positive definite, so $D_j=\det\Sh_{[j]}/\det\Sh_{[j-1]}>0$. Then $\Sh^{-1}=L^{-\top}D^{-1}L^{-1}$, so $v\T\Sh^{-1}v=(L^{-1}v)\T D^{-1}(L^{-1}v)=w\T D^{-1}w=\sum_jw_j^2/D_j$.
+\end{proof}
+
+\section{Additional Figure: Normality of Each Channel}
+\label{app:extra}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{real_feature_qq_log.png}
+\caption{Normal Q-Q plot of each log channel, user \texttt{s002}, 200 training readings (standardised), red line the normal reference. Most hold times are close to normal; several latencies have long right tails from hesitations (e.g.\ \texttt{DD.l.Return}, skewness 2.87). 15 of 21 channels reject normality at the 1\% level (\cref{as:normal}).}
+\label{fig:featqq}
+\end{figure}
+
+\end{document}

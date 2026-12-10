@@ -25,10 +25,10 @@ docs/      report PDFs, LaTeX sources (report/ = Iteration 2, report_iteration3/
 
 ## Setup
 
-Requires Python 3 with `numpy`, `pandas`, `matplotlib` and `scipy`:
+Requires Python 3 (tested with 3.14) with `numpy`, `pandas`, `matplotlib` and `scipy`, pinned in `requirements.txt`. In a fresh virtual environment:
 
 ```bash
-pip install numpy pandas matplotlib scipy
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 ```
 
 ## Code (Iteration 3)

@@ -30,10 +30,10 @@ docs/      reports: final_report/ (final technical report), report/ = Iteration 
 
 ## Setup
 
-Requires Python 3 with `numpy`, `pandas`, `matplotlib` and `scipy`:
+Requires Python 3 (tested with 3.14) with `numpy`, `pandas`, `matplotlib` and `scipy`, pinned in `requirements.txt`. In a fresh virtual environment:
 
 ```bash
-pip install numpy pandas matplotlib scipy
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 ```
 
 ## Code

@@ -1,6 +1,10 @@
 """
-DS5020 Final Project - Iteration 3: the method, implemented from scratch
+DS5020 Final Project: the method, implemented from scratch
 Project 9: Anomaly Detection with the Multivariate Normal Distribution
+
+Equation, algorithm, theorem and proposition numbers in the docstrings refer to
+the final report (docs/final_report/main.tex); the block comments keep the
+Iteration 2/3 step numbers.
 
 Rules followed here:
   * NumPy arrays, matrix products and elementwise operations only.
@@ -27,6 +31,16 @@ import numpy as np
 # Step 0. Log transform:  X_ij = log X^raw_ij
 # ---------------------------------------------------------------------------
 def my_log_transform(X_raw):
+    """Step 0: entrywise log of positive timings (final report, Algorithm 1 line 1).
+
+    Parameters
+    ----------
+    X_raw : array (n, d), all entries > 0, timings in seconds.
+
+    Returns
+    -------
+    X : float array (n, d), X_ij = log X_raw_ij.
+    """
     X_raw = np.asarray(X_raw, dtype=float)
     if np.any(X_raw <= 0):
         raise ValueError("log transform needs strictly positive timings")
@@ -41,6 +55,17 @@ def my_log_transform(X_raw):
 # Works for float arrays and for object arrays of fractions.Fraction.
 # ---------------------------------------------------------------------------
 def my_mle(X):
+    """Maximum-likelihood mean and covariance (final report, Eq. (2); proof in Theorem 1).
+
+    Parameters
+    ----------
+    X : array (n, d), one reading per row; float or fractions.Fraction (object dtype).
+
+    Returns
+    -------
+    mu_hat : array (d,), mu_hat = (1/n) X^T 1.
+    Sigma_hat : array (d, d), Sigma_hat = (1/n) X_c^T X_c (divides by n, not n - 1).
+    """
     X = np.asarray(X)
     n = X.shape[0]
     mu_hat = X.sum(axis=0) / n               # step 1
@@ -64,6 +89,19 @@ def my_centre(X, mu_hat):
 #   c = 1 / sqrt(t^2 + 1),  s = t c
 # ---------------------------------------------------------------------------
 def my_jacobi_eig(S, tol=1e-14, max_sweeps=100):
+    """Cyclic Jacobi eigendecomposition Sigma_hat = Q Lambda Q^T (final report, Proposition 3).
+
+    Parameters
+    ----------
+    S : array (d, d), symmetric.
+    tol : stop when the off-diagonal Frobenius norm is <= tol * ||S||_F.
+    max_sweeps : maximum number of full sweeps over all (p, q) pairs.
+
+    Returns
+    -------
+    lam : array (d,), eigenvalues in ascending order (like numpy.linalg.eigh).
+    Q : array (d, d), orthogonal; column j is the eigenvector of lam[j].
+    """
     A = np.array(S, dtype=float)
     d = A.shape[0]
     if not np.allclose(A, A.T):
@@ -104,6 +142,17 @@ def my_jacobi_eig(S, tol=1e-14, max_sweeps=100):
 #   W = Sigma_hat^{-1/2} = Q Lambda^{-1/2} Q^T,  needs lambda_min > 0 (Assumption 3)
 # ---------------------------------------------------------------------------
 def my_inv_sqrt(lam, Q):
+    """Whitening matrix W = Sigma_hat^(-1/2) = Q Lambda^(-1/2) Q^T (final report, Section 4.1).
+
+    Parameters
+    ----------
+    lam : array (d,), eigenvalues, all > 0 (Assumption 3).
+    Q : array (d, d), orthogonal eigenvectors.
+
+    Returns
+    -------
+    W : array (d, d), symmetric, with W Sigma_hat W = I.
+    """
     if lam.min() <= 0:
         raise ValueError(f"Sigma_hat is not positive definite (lambda_min = {lam.min():.3g})")
     return (Q * lam ** -0.5) @ Q.T           # Q diag(lambda^{-1/2}) Q^T
@@ -115,6 +164,18 @@ def my_inv_sqrt(lam, Q):
 # In matrix form Z = V W (W is symmetric), d^2_i = sum_j Z_ij^2.
 # ---------------------------------------------------------------------------
 def my_whiten_distance2(X, mu_hat, W):
+    """Squared Mahalanobis distance by whitening, d^2 = ||W v||^2 (final report, Eq. (3)).
+
+    Parameters
+    ----------
+    X : array (m, d), readings to score.
+    mu_hat : array (d,).
+    W : array (d, d), from my_inv_sqrt.
+
+    Returns
+    -------
+    d2 : array (m,), d2[i] = (x_i - mu_hat)^T Sigma_hat^(-1) (x_i - mu_hat).
+    """
     Z = my_centre(X, mu_hat) @ W
     return np.sum(Z ** 2, axis=1)
 
@@ -128,6 +189,21 @@ def my_whiten_distance2(X, mu_hat, W):
 # exactly when every pivot D_j > 0 (Assumption 3).
 # ---------------------------------------------------------------------------
 def my_ldl(S, tol=1e-12):
+    """LDL^T factorization Sigma_hat = L D L^T (final report, Eq. (6); proof in Proposition 4).
+
+    No square roots, so it is exact on fractions.Fraction arrays.
+
+    Parameters
+    ----------
+    S : array (d, d), symmetric; float or Fraction.
+    tol : relative pivot tolerance. Raises ValueError if D_j <= tol * |S_jj|,
+          i.e. Sigma_hat is not (numerically) positive definite (Assumption 3).
+
+    Returns
+    -------
+    L : array (d, d), unit lower triangular.
+    D : array (d,), pivots, all > 0.
+    """
     S = np.asarray(S)
     d = S.shape[0]
     one = S[0, 0] / S[0, 0]                  # 1 of the same type (float or Fraction)
@@ -145,6 +221,16 @@ def my_ldl(S, tol=1e-12):
 
 # Cholesky factor:  Sigma_hat = L_c L_c^T  with  L_c = L D^{1/2}  (column j scaled by sqrt(D_j))
 def my_cholesky(S):
+    """Cholesky factor L_c = L D^(1/2), so Sigma_hat = L_c L_c^T (final report, Section 4.1).
+
+    Parameters
+    ----------
+    S : array (d, d), symmetric positive definite.
+
+    Returns
+    -------
+    L_c : float array (d, d), lower triangular with positive diagonal.
+    """
     L, D = my_ldl(np.asarray(S, dtype=float))
     return L * np.sqrt(D)
 
@@ -152,6 +238,17 @@ def my_cholesky(S):
 # Forward substitution: solve L Z = B for lower-triangular L (B may have many columns)
 #   Z_i = (B_i - sum_{k<i} L_ik Z_k) / L_ii,   i = 1, ..., d
 def my_forward_sub(L, B):
+    """Solve L Z = B by forward substitution (final report, Algorithm 1 line 7).
+
+    Parameters
+    ----------
+    L : array (d, d), lower triangular with nonzero diagonal.
+    B : array (d,) or (d, m), right-hand side(s), one per column.
+
+    Returns
+    -------
+    Z : array, same shape as B.
+    """
     L, B = np.asarray(L), np.asarray(B)
     Z = np.zeros(B.shape, dtype=np.result_type(L, B))
     for i in range(L.shape[0]):
@@ -164,6 +261,22 @@ def my_forward_sub(L, B):
 #   LDL^T   (D given):    L w = v,  d^2 = sum_j w_j^2 / D_j     (exact on fractions)
 # Both equal v^T Sigma_hat^{-1} v, because Sigma_hat^{-1} = L^{-T} D^{-1} L^{-1}.
 def my_mahalanobis2(X, mu_hat, L, D=None):
+    """Squared Mahalanobis distance through a triangular factor (final report, Algorithm 1 lines 6-8).
+
+    Cholesky (D is None): L z = v, d^2 = z^T z.
+    LDL^T (D given):      L w = v, d^2 = sum_j w_j^2 / D_j (Proposition 4; exact on fractions).
+
+    Parameters
+    ----------
+    X : array (m, d) or (d,), readings to score.
+    mu_hat : array (d,).
+    L : array (d, d), Cholesky factor, or the unit lower triangular LDL^T factor.
+    D : array (d,) or None, LDL^T pivots.
+
+    Returns
+    -------
+    d2 : array (m,), d2[i] = v_i^T Sigma_hat^(-1) v_i with v_i = x_i - mu_hat.
+    """
     V = my_centre(np.atleast_2d(X), mu_hat).T         # d x m, columns v_i
     Zt = my_forward_sub(L, V)                         # d x m, columns z_i
     if D is None:
@@ -174,6 +287,19 @@ def my_mahalanobis2(X, mu_hat, L, D=None):
 # Inverse from the LDL^T factors (Iteration 3, Q2)
 #   Sigma_hat^{-1} = L^{-T} D^{-1} L^{-1},  L^{-1} from forward substitution on I
 def my_inverse(S):
+    """Inverse from the LDL^T factors, Sigma_hat^(-1) = L^(-T) D^(-1) L^(-1) (final report, Proposition 4).
+
+    Used for checks and for the precision matrix K in Q4/Q5; scoring uses
+    my_mahalanobis2, which never forms the inverse.
+
+    Parameters
+    ----------
+    S : array (d, d), symmetric positive definite; float or Fraction.
+
+    Returns
+    -------
+    S_inv : array (d, d).
+    """
     S = np.asarray(S)
     L, D = my_ldl(S)
     I = np.zeros(S.shape, dtype=S.dtype)
@@ -203,6 +329,19 @@ def my_log_gamma_half(a):
 
 
 def my_chi2_cdf(t, d):
+    """CDF of chi^2_d at t, the regularized lower incomplete gamma P(d/2, t/2) (final report, Section 4.6).
+
+    Series: P(a, x) = e^(-x) x^a / Gamma(a) * sum_k x^k / (a (a+1) ... (a+k)).
+
+    Parameters
+    ----------
+    t : float, point at which to evaluate.
+    d : int, degrees of freedom.
+
+    Returns
+    -------
+    float in [0, 1].
+    """
     if t <= 0:
         return 0.0
     a, x = d / 2.0, t / 2.0
@@ -233,7 +372,17 @@ def my_bisect_quantile(cdf, p, hi=1.0, tol=1e-15):
 
 
 def my_threshold(alpha, d):
-    """Step 6:  tau = chi^2_{d, 1-alpha}."""
+    """Threshold tau = chi^2_{d, 1-alpha} (final report, Eq. (4)), by bisection on my_chi2_cdf.
+
+    Parameters
+    ----------
+    alpha : float in (0, 1), target false-alarm rate.
+    d : int, number of channels.
+
+    Returns
+    -------
+    tau : float with P(chi^2_d > tau) = alpha.
+    """
     return my_bisect_quantile(lambda t: my_chi2_cdf(t, d), 1.0 - alpha, hi=float(d))
 
 
@@ -246,6 +395,17 @@ def my_threshold(alpha, d):
 # incomplete beta function, computed with its continued fraction (Lentz's method).
 # ---------------------------------------------------------------------------
 def _beta_cf(a, b, x, max_iter=1000, eps=1e-16):
+    """Continued fraction for the incomplete beta function (modified Lentz method).
+
+    Parameters
+    ----------
+    a, b : float > 0.
+    x : float in (0, 1).
+
+    Returns
+    -------
+    float, the continued-fraction factor used by my_beta_inc.
+    """
     tiny = 1e-300
     qab, qap, qam = a + b, a + 1.0, a - 1.0
     c, dd = 1.0, 1.0 - qab * x / qap
@@ -281,13 +441,35 @@ def my_beta_inc(a, b, x):
 
 
 def my_f_cdf(x, d1, d2):
+    """CDF of F(d1, d2) at x: I_u(d1/2, d2/2) with u = d1 x / (d1 x + d2) (final report, Eq. (5)).
+
+    Parameters
+    ----------
+    x : float.
+    d1, d2 : int, degrees of freedom.
+
+    Returns
+    -------
+    float in [0, 1].
+    """
     if x <= 0:
         return 0.0
     return my_beta_inc(d1 / 2.0, d2 / 2.0, d1 * x / (d1 * x + d2))
 
 
 def my_threshold_F(alpha, d, n):
-    """tau_F = d (n + 1) / (n - d) * F_{d, n-d, 1-alpha}   (needs n > d)."""
+    """Small-sample threshold tau_F = d (n + 1) / (n - d) * F_{d, n-d, 1-alpha} (final report, Eq. (5)).
+
+    Parameters
+    ----------
+    alpha : float in (0, 1), target false-alarm rate.
+    d : int, number of channels.
+    n : int, training size, n > d.
+
+    Returns
+    -------
+    tau_F : float with P(d^2 > tau_F) = alpha for a new reading when mu, Sigma are estimated.
+    """
     if n <= d:
         raise ValueError("need n > d")
     f_q = my_bisect_quantile(lambda t: my_f_cdf(t, d, n - d), 1.0 - alpha)
@@ -298,11 +480,34 @@ def my_threshold_F(alpha, d, n):
 # Step 10. Decide:  flag x as anomalous if d^2(x) > tau
 # ---------------------------------------------------------------------------
 def my_decide(d2, tau):
+    """Decision rule: flag reading i if d2[i] > tau (final report, Eq. (3), Algorithm 1 line 9).
+
+    Parameters
+    ----------
+    d2 : array (m,).
+    tau : float.
+
+    Returns
+    -------
+    bool array (m,), True = anomalous.
+    """
     return np.asarray(d2) > tau
 
 
 # Evaluation:  false-alarm rate = mean(flag | genuine),  detection rate = mean(flag | impostor)
 def my_rates(d2_genuine, d2_impostor, tau):
+    """False-alarm and detection rates at threshold tau (final report, Section 5.1).
+
+    Parameters
+    ----------
+    d2_genuine : array (m_g,), scores of held-out normal readings.
+    d2_impostor : array (m_i,), scores of fault (impostor) readings.
+    tau : float.
+
+    Returns
+    -------
+    (fa, dr) : floats, fa = mean(d2_genuine > tau), dr = mean(d2_impostor > tau).
+    """
     return float(np.mean(my_decide(d2_genuine, tau))), float(np.mean(my_decide(d2_impostor, tau)))
 
 
@@ -310,7 +515,19 @@ def my_rates(d2_genuine, d2_impostor, tau):
 # Whole fit + score pipeline (steps 0-10), used by the scripts
 # ---------------------------------------------------------------------------
 def my_fit(X_train, alpha=0.01, threshold="chi2"):
-    """Steps 1-6. Returns a dict with mu_hat, Sigma_hat, Q, Lambda, W, L (Cholesky) and tau."""
+    """Fit the model (final report, Algorithm 1 lines 2-4).
+
+    Parameters
+    ----------
+    X_train : float array (n, d), training readings (already log-transformed).
+    alpha : float, target false-alarm rate.
+    threshold : "chi2" for Eq. (4); anything else gives the F threshold of Eq. (5).
+
+    Returns
+    -------
+    dict with mu_hat (d,), Sigma_hat (d, d), lam (d,), Q (d, d), W (d, d),
+    L (d, d) Cholesky factor, tau, n, d, alpha.
+    """
     n, d = X_train.shape
     mu_hat, Sigma_hat = my_mle(X_train)
     lam, Q = my_jacobi_eig(Sigma_hat)
@@ -322,5 +539,15 @@ def my_fit(X_train, alpha=0.01, threshold="chi2"):
 
 
 def my_score(model, X_new):
-    """Steps 7-9 (Iteration 2 route, z = W v)."""
+    """Score new readings with a fitted model by whitening (final report, Eq. (3)).
+
+    Parameters
+    ----------
+    model : dict from my_fit.
+    X_new : float array (m, d).
+
+    Returns
+    -------
+    d2 : array (m,).
+    """
     return my_whiten_distance2(X_new, model["mu_hat"], model["W"])

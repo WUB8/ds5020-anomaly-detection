@@ -7,6 +7,10 @@ We fit a multivariate normal model N(μ, Σ) to a genuine user's keystroke timin
 d² = (x − μ)ᵀ Σ⁻¹ (x − μ), and flag a reading as anomalous when d² exceeds the
 (1 − α) quantile of the χ²_d distribution. Everything is implemented from scratch in NumPy.
 
+**Final report:** [`docs/final_report/main.tex`](docs/final_report/main.tex) (LaTeX source; compile with pdfLaTeX + BibTeX, or upload
+[`docs/final_report_overleaf.zip`](docs/final_report_overleaf.zip) to Overleaf). It combines Iterations 2 and 3 and answers the five
+assigned questions in Section 6.
+
 ## Team
 
 | Member | Role | Project Leader |
@@ -20,7 +24,8 @@ d² = (x − μ)ᵀ Σ⁻¹ (x − μ), and flag a reading as anomalous when d²
 src/       Python code (data loading, simulation, method)
 data/      datasets (raw files are NOT committed — see below)
 figures/   plots produced by the scripts
-docs/      report PDFs, LaTeX sources (report/ = Iteration 2, report_iteration3/ = Iteration 3), Excel project plan
+docs/      reports: final_report/ (final technical report), report/ = Iteration 2, report_iteration3/ = Iteration 3;
+           presentation/ (slides, deck builder, demo page); Excel project plan
 ```
 
 ## Setup
@@ -31,7 +36,7 @@ Requires Python 3 with `numpy`, `pandas`, `matplotlib` and `scipy`:
 pip install numpy pandas matplotlib scipy
 ```
 
-## Code (Iteration 3)
+## Code
 
 | File | What it is |
 |---|---|
@@ -84,6 +89,27 @@ python3 src/demo.py --user s030 --features raw
 ```
 
 Each script ends with the rows it contributes to the verification table in the report.
+
+## Reproducing the final report
+
+Every number and figure in the final report is printed or saved by one of the scripts below. From the
+project root, after the setup step (the data file is fetched on first use):
+
+```bash
+python3 src/load.py && python3 src/small_example.py && python3 src/check_simulation.py && python3 src/run_real.py && python3 src/baseline_euclidean.py && python3 src/final_questions.py
+```
+
+| Report section | Script | Output |
+|---|---|---|
+| 2 Data (Table 2, Figures 1–2) | `src/load.py` | `figures/real_hold_time_hist.png`, `figures/real_typing_time_by_rep.png` |
+| 4.7 Validation (hand-worked example) | `src/small_example.py` | printed, exact fractions |
+| 4.7 Validation (simulation, Figure 4) | `src/check_simulation.py` | `figures/sim_*.png` |
+| 4.2 Assumptions, 5 Results (Tables 7–8, Figures 5–6, Appendix C) | `src/run_real.py` | `figures/real_*.png` |
+| 5 Results (Euclidean baseline, EER) | `src/baseline_euclidean.py` | printed |
+| 6 Answers to Q1–Q5 (Tables 9–12, Figures 7–11) | `src/final_questions.py` | `figures/final_q*.png`; output saved in `docs/final_report/final_questions_output.txt` |
+
+The whole run takes under a minute. Seeds are fixed, so a fresh clone reproduces the committed figures exactly;
+the report's figures are copies of these, in `docs/final_report/figures/`.
 
 ## Data
 
